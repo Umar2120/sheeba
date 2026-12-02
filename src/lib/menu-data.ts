@@ -7,9 +7,6 @@ export interface PublicMenuItem {
   id: string;
   name: string;
   description: string;
-  price: number;
-  quantity: number;
-  unit: string;
   category: string;
   imageUrl: string | null;
 }
@@ -28,7 +25,7 @@ export const getPublicMenuItems = unstable_cache(
     const { data, error } = await supabase
       .from("menu_items")
       .select(
-        "id, category_id, name, description, price, quantity, unit, image_path"
+        "id, category_id, name, description, image_path"
       )
       .eq("is_active", true)
       .eq("is_available", true)
@@ -68,9 +65,6 @@ export const getPublicMenuItems = unstable_cache(
         id: item.id,
         name: item.name,
         description: item.description,
-        price: item.price,
-        quantity: Number(item.quantity),
-        unit: item.unit,
         category: (item.category_id && categoryNames.get(item.category_id)) || "Menu",
         imageUrl: imagePath
           ? supabase.storage.from("menu-images").getPublicUrl(imagePath).data.publicUrl

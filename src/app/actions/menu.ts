@@ -12,16 +12,11 @@ export type AdminActionState = {
 };
 
 const optionalUuid = z.union([z.literal(""), z.uuid()]);
-const priceValue = z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/);
-const quantityValue = z.string().regex(/^\d{1,7}(?:\.\d{1,3})?$/);
 const menuSchema = z.object({
   id: optionalUuid,
   categoryId: optionalUuid,
   name: z.string().trim().min(2).max(160),
   description: z.string().trim().max(2000),
-  price: priceValue,
-  quantity: quantityValue,
-  unit: z.string().trim().min(1).max(32),
   position: z.coerce.number().int().min(0).max(100000),
   isActive: z.boolean(),
   isAvailable: z.boolean(),
@@ -57,9 +52,6 @@ export async function saveMenuItem(
     categoryId: String(formData.get("categoryId") ?? ""),
     name: formData.get("name"),
     description: formData.get("description") ?? "",
-    price: String(formData.get("price") ?? ""),
-    quantity: String(formData.get("quantity") ?? ""),
-    unit: formData.get("unit"),
     position: formData.get("position") || 0,
     isActive: formData.get("isActive") === "on",
     isAvailable: formData.get("isAvailable") === "on",
@@ -97,9 +89,6 @@ export async function saveMenuItem(
     category_id: values.categoryId || null,
     name: values.name,
     description: values.description,
-    price: Number(values.price),
-    quantity: Number(values.quantity),
-    unit: values.unit,
     position: values.position,
     is_active: values.isActive,
     is_available: values.isAvailable,
@@ -138,7 +127,12 @@ export async function saveMenuItem(
       return { error: "The menu item could not be updated." };
     }
   } else {
-    const { error } = await supabase.from("menu_items").insert(record);
+    const { error } = await supabase.from("menu_items").insert({
+      ...record,
+      price: 0,
+      quantity: 1,
+      unit: "item",
+    });
     if (error) {
       console.error("Menu item creation failed:", error.message);
       if (uploadedPath) {

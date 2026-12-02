@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { AdminActionState } from "./menu";
 import { requireAdmin } from "@/lib/supabase/auth";
@@ -20,14 +21,25 @@ const bookingSchema = z.object({
   customerId: z.uuid(),
   programName: z.string().trim().min(2).max(160),
   eventType: z.enum(eventTypes),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  eventDate: z.iso.date(),
   startTime: timeSchema,
   endTime: timeSchema,
   venue: z.string().trim().min(2).max(500),
   venueAddress: z.string().trim().max(1000),
   city: z.string().trim().max(120),
   guestCount: z.coerce.number().int().min(1).max(50000),
+  totalAmount: z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/),
+  advancePayment: z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/),
+  paymentDate: z.iso.date().or(z.literal("")),
+  paymentNotes: z.string().trim().max(5000),
   notes: z.string().trim().max(5000),
+  items: z.array(z.object({
+    menu_item_id: z.uuid().nullable(),
+    item_name: z.string().trim().min(2).max(160).nullable(),
+  }).refine(
+    (item) => item.menu_item_id !== null || Boolean(item.item_name),
+    { message: "Each custom menu item requires a name." }
+  )).min(1).max(100),
   confirmConflicts: z.boolean(),
 });
 
@@ -113,6 +125,13 @@ export async function createBooking(
   formData: FormData
 ): Promise<AdminActionState> {
   const { supabase } = await requireAdmin();
+  let items: unknown;
+  try {
+    items = JSON.parse(String(formData.get("items") ?? "[]"));
+  } catch {
+    return { error: "Menu selection is invalid. Refresh and try again." };
+  }
+
   const parsed = bookingSchema.safeParse({
     customerId: formData.get("customerId"),
     programName: formData.get("programName"),
@@ -124,7 +143,12 @@ export async function createBooking(
     venueAddress: formData.get("venueAddress") ?? "",
     city: formData.get("city") ?? "",
     guestCount: formData.get("guestCount"),
+    totalAmount: String(formData.get("totalAmount") ?? ""),
+    advancePayment: String(formData.get("advancePayment") ?? "0"),
+    paymentDate: formData.get("paymentDate") ?? "",
+    paymentNotes: formData.get("paymentNotes") ?? "",
     notes: formData.get("notes") ?? "",
+    items,
     confirmConflicts: formData.get("confirmConflicts") === "true",
   });
 
@@ -134,6 +158,9 @@ export async function createBooking(
   if (parsed.data.endTime <= parsed.data.startTime) {
     return { error: "End time must be later than start time." };
   }
+  if (Number(parsed.data.advancePayment) > Number(parsed.data.totalAmount)) {
+    return { error: "Advance payment cannot exceed the total amount." };
+  }
 
   const conflictCheck = await findConflicts(supabase, parsed.data);
   if (conflictCheck.error) return { error: conflictCheck.error };
@@ -141,36 +168,41 @@ export async function createBooking(
     return { warning: conflictCheck.conflicts.join(" ") };
   }
 
-  const { data: booking, error } = await supabase
-    .from("bookings")
-    .insert({
-      customer_id: parsed.data.customerId,
-      program_name: parsed.data.programName,
-      event_type: parsed.data.eventType,
-      event_date: parsed.data.eventDate,
-      start_time: parsed.data.startTime,
-      end_time: parsed.data.endTime,
-      venue: parsed.data.venue,
-      venue_address: parsed.data.venueAddress || null,
-      city: parsed.data.city || null,
-      guest_count: parsed.data.guestCount,
-      notes: parsed.data.notes || null,
-    })
-    .select("id")
-    .single();
+  const { data: bookingId, error } = await supabase.rpc("create_program_booking", {
+    p_customer_id: parsed.data.customerId,
+    p_program_name: parsed.data.programName,
+    p_event_type: parsed.data.eventType,
+    p_event_date: parsed.data.eventDate,
+    p_start_time: parsed.data.startTime,
+    p_end_time: parsed.data.endTime,
+    p_venue: parsed.data.venue,
+    p_venue_address: parsed.data.venueAddress || null,
+    p_city: parsed.data.city || null,
+    p_guest_count: parsed.data.guestCount,
+    p_total_amount: Number(parsed.data.totalAmount),
+    p_advance_payment: Number(parsed.data.advancePayment),
+    p_payment_date: parsed.data.paymentDate || null,
+    p_payment_notes: parsed.data.paymentNotes || null,
+    p_notes: parsed.data.notes || null,
+    p_items: parsed.data.items,
+  });
 
-  if (error || !booking) {
+  if (error || !bookingId) {
     console.error("Program booking creation failed:", error?.message);
-    return {
-      error:
-        error?.code === "23503"
-          ? "Select an active customer before creating a booking."
-          : "The booking could not be created.",
-    };
+    if (error?.message.includes("advance payment")) {
+      return { error: "Advance payment cannot exceed the total amount." };
+    }
+    if (error?.message.includes("unavailable")) {
+      return { error: "A selected menu item is unavailable. Refresh and try again." };
+    }
+    if (error?.message.includes("Custom menu item")) {
+      return { error: error.message };
+    }
+    return { error: "The booking and its menu could not be created." };
   }
 
-  revalidateBookingViews(booking.id);
-  return { success: `Booking created (${booking.id.slice(0, 8)}). Add its event menu when ready.` };
+  revalidateBookingViews(bookingId);
+  redirect(`/admin/bookings/${bookingId}`);
 }
 
 export async function updateBooking(
@@ -190,6 +222,7 @@ export async function updateBooking(
     city: z.string().trim().max(120),
     guestCount: z.coerce.number().int().min(1).max(50000),
     status: z.enum(["enquiry", "pending", "confirmed", "in_preparation", "completed", "cancelled"]),
+    totalAmount: z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/),
     advancePayment: z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/),
     paymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")),
     paymentNotes: z.string().trim().max(5000),
@@ -207,6 +240,7 @@ export async function updateBooking(
     city: formData.get("city") ?? "",
     guestCount: formData.get("guestCount"),
     status: formData.get("status"),
+    totalAmount: String(formData.get("totalAmount") ?? ""),
     advancePayment: String(formData.get("advancePayment") ?? "0"),
     paymentDate: formData.get("paymentDate") ?? "",
     paymentNotes: formData.get("paymentNotes") ?? "",
@@ -234,8 +268,8 @@ export async function updateBooking(
     console.error("Booking could not be loaded for update:", loadError?.message);
     return { error: "Booking not found." };
   }
-  if (Number(parsed.data.advancePayment) > Number(booking.total)) {
-    return { error: "Advance payment cannot exceed the event menu total." };
+  if (Number(parsed.data.advancePayment) > Number(parsed.data.totalAmount)) {
+    return { error: "Advance payment cannot exceed the total amount." };
   }
 
   if (parsed.data.startTime && parsed.data.endTime) {
@@ -265,6 +299,8 @@ export async function updateBooking(
       city: parsed.data.city || null,
       guest_count: parsed.data.guestCount,
       status: parsed.data.status,
+      subtotal: Number(parsed.data.totalAmount),
+      total: Number(parsed.data.totalAmount),
       advance_payment: Number(parsed.data.advancePayment),
       payment_date: parsed.data.paymentDate || null,
       payment_notes: parsed.data.paymentNotes || null,

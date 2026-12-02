@@ -46,7 +46,7 @@ It creates:
 - `menu_categories` and `menu_items`, including decimal prices, quantity/unit columns, ordering, publish/availability flags, and soft deletion.
 - `customers`, with normalized phone/email uniqueness for active records.
 - `enquiries`, with customer details, event requirements, status, and soft deletion.
-- `bookings` and `booking_items`, with transactional booking creation, calculated totals, advance/remaining balance, and immutable item name/unit/price snapshots.
+- `bookings` and `booking_items`, with transactional booking creation, manually entered totals, advance/remaining balance, and item snapshots.
 - `site_settings` and `activity_logs`.
 - A private enquiry rate-limit table, row-level security, indexes, triggers, narrowly scoped RPC functions, and Storage policies.
 
@@ -57,6 +57,10 @@ The migration seeds the six existing homepage menu entries and the contact detai
 After applying the business-management migration above, apply [supabase/migrations/20261202210000_event_planner.sql](./supabase/migrations/20261202210000_event_planner.sql) once to the same Supabase project. This is an additive migration; it preserves existing customer, booking, menu, and enquiry records. It changes legacy `tentative` booking statuses to `pending`, adds program scheduling and payment metadata, stores preparation notes with booking-item snapshots, adds the private/shared `tasks` table with admin-only row policies, and creates the transactional `save_booking_menu` function for event-specific menu updates.
 
 The migration also seeds three additional master-menu categories if they do not already exist. Review and apply the file in the Supabase SQL Editor only after the base migration has completed successfully. Do not mark the planner or task features as deployed until this migration has been applied to the production project.
+
+Event menu editor, print, and PDF views show dish names and preparation details without item prices, quantities, or units. The event total is entered separately in the booking form and is not calculated from menu items.
+
+To create a booking together with its menu and advance payment in one database transaction, also apply [supabase/migrations/20261202232000_booking_creation_flow.sql](./supabase/migrations/20261202232000_booking_creation_flow.sql) after the event-planner migration. Then apply [supabase/migrations/20261203001500_manual_booking_totals.sql](./supabase/migrations/20261203001500_manual_booking_totals.sql). Booking forms accept dish names and a manually entered total; advance and remaining due are validated and stored independently of menu-item prices. New menu item records use internal default price/unit values for database compatibility; these fields are not collected in the menu form.
 
 ### Authentication and admin account
 
@@ -88,8 +92,8 @@ If the bucket already exists, verify that its public setting, allowed MIME types
 - Anonymous visitors can read only published/available menu data and public contact settings.
 - Anonymous enquiries are submitted through `submit_public_enquiry`; direct public table inserts are not granted. The database limits each normalized phone number to three submissions per database day.
 - Private customer, enquiry, booking, settings, and activity data require an active administrator profile and are protected by RLS.
-- Booking totals are calculated inside the database transaction that stores booking items and price snapshots.
-- Program menus retain their recorded item names and unit prices when the master menu changes. The planner includes cancelled events for historical visibility; dashboard upcoming-event counts exclude completed and cancelled programs.
+- Booking totals are entered manually and stored in the same database transaction as the booking menu and advance payment. Saving an event menu does not change the manually entered total.
+- Program menus retain item names independently of the master menu. The planner includes cancelled events for historical visibility; dashboard upcoming-event counts exclude completed and cancelled programs.
 - Private tasks are visible only to their creator; shared tasks are visible to active administrators. Administrators can create and manage tasks from `/admin/tasks` and view them alongside programs in `/admin/planner`.
 - Activity logs record admin changes without copying customer PII into audit metadata.
 - CSV exports are administrator-only, escape spreadsheet formula-like values, and are limited to 10,000 rows per download.

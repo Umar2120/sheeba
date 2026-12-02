@@ -8,7 +8,7 @@ import { getPublicContactSettings } from "@/lib/site-settings";
 
 export const metadata = {
   title: "Sheeba Dastar Khwan - Catering & Event Management",
-  description: "Premium event management services with authentic flavors and unforgettable experiences",
+  description: "Premium event management services with authentic flavours and unforgettable experiences",
 };
 
 export const dynamic = "force-dynamic";
@@ -35,8 +35,8 @@ export default async function HomePage() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center animate-scale-in">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
-            <span className="font-display text-xl font-bold text-text-dark">
-              Sheeba <span className="text-primary">Dastar</span> Khwan
+            <span className="font-display text-xl font-extrabold tracking-tight text-text-dark">
+              Sheeba <span className="text-shimmer font-extrabold">Dastar Khwan</span>
             </span>
           </Link>
 
@@ -91,7 +91,7 @@ export default async function HomePage() {
 
               <Reveal delay={200}>
                 <p className="mt-6 text-lg md:text-xl text-text-medium max-w-xl leading-relaxed animate-fade-up">
-                  Experience the art of authentic event management. From intimate gatherings to grand celebrations, we craft unforgettable moments with exquisite flavors and impeccable service.
+                  Experience the art of authentic event management. From intimate gatherings to grand celebrations, we craft unforgettable moments with exquisite flavours and impeccable service.
                 </p>
               </Reveal>
 
@@ -262,7 +262,7 @@ export default async function HomePage() {
 
                   <Reveal delay={200}>
                     <h2 className="font-display text-4xl md:text-5xl font-bold text-text-dark mb-6">
-                      A Legacy of Flavor & Hospitality
+                      A Legacy of Flavour & Hospitality
                     </h2>
                   </Reveal>
 
@@ -308,7 +308,7 @@ export default async function HomePage() {
                   Signature Menu
                 </div>
                 <h2 className="font-display text-4xl md:text-5xl font-bold text-text-dark">
-                  Flavors That Tell a Story
+                  Flavours That Tell a Story
                 </h2>
                 <p className="mt-4 text-lg text-text-medium max-w-2xl mx-auto">
                   Each dish is crafted with heritage recipes and the finest ingredients
@@ -319,7 +319,7 @@ export default async function HomePage() {
                 {menuItems.map((item, index) => (
                   <Reveal key={item.id} delay={index * 100} className="group">
                     <div className="glass dark:bg-white/5 p-6 rounded-2xl border border-border/50 hover:border-gold/50 transition-all duration-500 hover:shadow-2xl hover:-translate-y-1">
-                      <div className="flex items-start justify-between gap-4 mb-4">
+                      <div className="flex items-start gap-4 mb-4">
                         <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center flex-shrink-0">
                           {item.imageUrl ? (
                             <Image
@@ -335,15 +335,11 @@ export default async function HomePage() {
                             <UtensilsCrossed className="w-6 h-6 text-primary" />
                           )}
                         </div>
-                        <span className="text-sm font-semibold text-gold whitespace-nowrap">
-                          ₹{new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(item.price))}/{item.unit}
-                        </span>
                       </div>
                       <h3 className="font-display text-xl font-bold text-text-dark mb-2 group-hover:text-primary transition-colors">{item.name}</h3>
                       <p className="text-text-medium text-sm mb-4 leading-relaxed">{item.description}</p>
                       <div className="flex items-center justify-between">
                         <span className="px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">{item.category}</span>
-                        <span className="text-sm text-text-light">Qty: {item.quantity} {item.unit}</span>
                       </div>
                     </div>
                   </Reveal>
@@ -381,7 +377,7 @@ export default async function HomePage() {
               <div className="grid md:grid-cols-3 gap-6">
                 {[
                   {
-                    quote: "Sheeba Dastar Khwan made our daughter's wedding absolutely magical. The food was exceptional, the service impeccable, and every guest complimented the flavors. Truly a memorable experience!",
+                    quote: "Sheeba Dastar Khwan made our daughter's wedding absolutely magical. The food was exceptional, the service impeccable, and every guest complimented the flavours. Truly a memorable experience!",
                     author: "Ahmed & Fatima Khan",
                     event: "Wedding Reception &middot; 2024",
                     rating: 5,
@@ -471,12 +467,12 @@ export default async function HomePage() {
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
                     <Sparkles className="w-5 h-5 text-white" />
                   </div>
-                  <span className="font-display text-xl font-bold text-white">
-                    Sheeba <span className="text-gold">Dastar</span> Khwan
+                  <span className="font-display text-xl font-extrabold tracking-tight text-white">
+                    Sheeba <span className="text-shimmer font-extrabold">Dastar Khwan</span>
                   </span>
                 </Link>
                 <p className="text-white/60 max-w-sm leading-relaxed">
-                  Crafting unforgettable events with authentic flavors since 2018. Where tradition meets celebration.
+                  Crafting unforgettable events with authentic flavours since 2018. Where tradition meets celebration.
                 </p>
                 <div className="mt-6 flex gap-4">
                   <a href="#" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-primary transition-colors">

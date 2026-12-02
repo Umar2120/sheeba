@@ -31,8 +31,6 @@ export interface EventMenuPdfData {
   guestCount: number;
   items: Array<{
     name: string;
-    quantity: number;
-    unit: string;
     preparationInstructions: string | null;
   }>;
 }
@@ -101,10 +99,9 @@ export function generateEventMenuPDF(event: EventMenuPdfData) {
   document.text(`Guests: ${event.guestCount}`, 20, 92);
   autoTable(document, {
     startY: 102,
-    head: [["Food item", "Quantity", "Preparation instructions"]],
+    head: [["Food item", "Preparation instructions"]],
     body: event.items.map((item) => [
       item.name,
-      `${item.quantity} ${item.unit}`,
       item.preparationInstructions ?? "",
     ]),
     theme: "grid",

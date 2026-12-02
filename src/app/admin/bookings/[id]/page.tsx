@@ -109,7 +109,7 @@ export default async function BookingDetailPage({
             <ol className="grid gap-3 sm:grid-cols-2">
               {(itemsResult.data ?? []).map((item) => (
                 <li key={item.id} className="rounded-xl bg-cream/60 p-4 text-sm">
-                  <p className="font-semibold">{item.item_name_snapshot} · {item.quantity} {item.unit}</p>
+                  <p className="font-semibold">{item.item_name_snapshot}</p>
                   {item.preparation_instructions && <p className="mt-2 text-text-medium">{item.preparation_instructions}</p>}
                   {item.kitchen_notes && <p className="mt-1 text-xs text-text-light">Kitchen: {item.kitchen_notes}</p>}
                 </li>

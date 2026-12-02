@@ -331,6 +331,27 @@ export type Database = {
         };
         Returns: string;
       };
+      create_program_booking: {
+        Args: {
+          p_customer_id: string;
+          p_program_name: string;
+          p_event_type: string;
+          p_event_date: string;
+          p_start_time: string;
+          p_end_time: string;
+          p_venue: string;
+          p_venue_address: string | null;
+          p_city: string | null;
+          p_guest_count: number;
+          p_total_amount: number;
+          p_advance_payment: number;
+          p_payment_date: string | null;
+          p_payment_notes: string | null;
+          p_notes: string | null;
+          p_items: Json;
+        };
+        Returns: string;
+      };
       save_booking_menu: {
         Args: {
           p_booking_id: string;

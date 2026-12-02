@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import { archiveBooking, createBooking, updateBooking } from "@/app/actions/bookings";
 import type { AdminActionState } from "@/app/actions/menu";
 import AdminFeedback from "@/components/admin-feedback";
@@ -18,8 +18,17 @@ type CustomerOption = Pick<
 >;
 type BookingItem = Pick<
   Database["public"]["Tables"]["booking_items"]["Row"],
-  "booking_id" | "item_name_snapshot" | "quantity" | "unit" | "line_total"
+  "booking_id" | "item_name_snapshot"
 >;
+type MenuOption = Pick<
+  Database["public"]["Tables"]["menu_items"]["Row"],
+  "id" | "name" | "category_id"
+>;
+type DraftBookingItem = {
+  key: string;
+  menuItemId: string | null;
+  name: string;
+};
 
 const initialState: AdminActionState = {};
 const statuses = ["enquiry", "pending", "confirmed", "in_preparation", "completed", "cancelled"] as const;
@@ -91,7 +100,8 @@ function BookingUpdateForm({ booking }: { booking: Booking }) {
         <select name="status" defaultValue={booking.status} aria-label={`Status for ${booking.program_name ?? booking.venue}`} className="w-full rounded-lg border border-border bg-white px-2 py-2 text-xs">
           {statuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
         </select>
-        <Input name="advancePayment" aria-label="Advance payment" type="number" min={0} max={booking.total} step="0.01" required defaultValue={booking.advance_payment} />
+        <Input name="totalAmount" aria-label="Total amount" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={booking.total} placeholder="Total amount (INR)" />
+        <Input name="advancePayment" aria-label="Advance payment" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={booking.advance_payment} placeholder="Advance payment (INR)" />
         <Input name="paymentDate" aria-label="Payment date" type="date" defaultValue={booking.payment_date ?? ""} />
         <Input name="paymentNotes" aria-label="Payment notes" maxLength={5000} defaultValue={booking.payment_notes ?? ""} placeholder="Payment notes" />
         <Input name="notes" aria-label="Booking notes" maxLength={5000} defaultValue={booking.notes ?? ""} placeholder="Additional information" />
@@ -107,6 +117,7 @@ function BookingUpdateForm({ booking }: { booking: Booking }) {
 export default function BookingsContent({
   bookings,
   customers,
+  menuOptions,
   customerNames,
   bookingItems,
   search,
@@ -116,6 +127,7 @@ export default function BookingsContent({
 }: {
   bookings: Booking[];
   customers: CustomerOption[];
+  menuOptions: MenuOption[];
   customerNames: CustomerOption[];
   bookingItems: BookingItem[];
   search: string;
@@ -126,6 +138,17 @@ export default function BookingsContent({
   const formRef = useRef<HTMLFormElement>(null);
   const [showForm, setShowForm] = useState(false);
   const [state, action, pending] = useActionState(createBooking, initialState);
+  const [selectedMenuId, setSelectedMenuId] = useState("");
+  const [draftItems, setDraftItems] = useState<DraftBookingItem[]>([]);
+  const [customName, setCustomName] = useState("");
+  const [totalAmount, setTotalAmount] = useState("");
+  const [advancePayment, setAdvancePayment] = useState("0");
+  const enteredTotal = Number(totalAmount) || 0;
+  const dueAmount = Math.max(0, enteredTotal - (Number(advancePayment) || 0));
+  const bookingItemsPayload = draftItems.map((item) => ({
+    menu_item_id: item.menuItemId,
+    item_name: item.menuItemId ? null : item.name,
+  }));
 
   const customerById = new Map(customerNames.map((customer) => [customer.id, customer]));
   const itemGroups = new Map<string, BookingItem[]>();
@@ -133,6 +156,30 @@ export default function BookingsContent({
     const current = itemGroups.get(item.booking_id) ?? [];
     current.push(item);
     itemGroups.set(item.booking_id, current);
+  }
+
+  function addMasterMenuItem() {
+    const option = menuOptions.find((item) => item.id === selectedMenuId);
+    if (!option) return;
+    setDraftItems((current) => {
+      if (current.some((item) => item.menuItemId === option.id)) return current;
+      return [...current, {
+        key: crypto.randomUUID(),
+        menuItemId: option.id,
+        name: option.name,
+      }];
+    });
+    setSelectedMenuId("");
+  }
+
+  function addCustomBookingItem() {
+    if (!customName.trim()) return;
+    setDraftItems((current) => [...current, {
+      key: crypto.randomUUID(),
+      menuItemId: null,
+      name: customName.trim(),
+    }]);
+    setCustomName("");
   }
 
   return (
@@ -156,6 +203,7 @@ export default function BookingsContent({
           {customers.length === 0 && <p role="alert" className="mb-4 text-sm text-amber-800">Create a client record before creating a booking.</p>}
           <form ref={formRef} action={action} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="confirmConflicts" value="false" />
+            <input type="hidden" name="items" value={JSON.stringify(bookingItemsPayload)} />
             <div className="space-y-2 sm:col-span-2">
               <label htmlFor="booking-customer" className="text-sm font-semibold">Client</label>
               <select id="booking-customer" name="customerId" required disabled={customers.length === 0} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm">
@@ -174,9 +222,51 @@ export default function BookingsContent({
             <div className="space-y-2"><label htmlFor="booking-venue" className="text-sm font-semibold">Venue name</label><Input id="booking-venue" name="venue" required minLength={2} maxLength={500} /></div>
             <div className="space-y-2"><label htmlFor="booking-city" className="text-sm font-semibold">City / location</label><Input id="booking-city" name="city" maxLength={120} /></div>
             <div className="space-y-2 sm:col-span-2"><label htmlFor="booking-address" className="text-sm font-semibold">Complete venue address</label><Input id="booking-address" name="venueAddress" maxLength={1000} /></div>
+            <section className="space-y-4 rounded-xl border border-border p-4 sm:col-span-2">
+              <div>
+                <h3 className="font-display text-lg font-bold">Menu for this booking</h3>
+                <p className="text-sm text-text-light">Add the dish names, then enter the agreed event total separately.</p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select aria-label="Choose a master menu item" value={selectedMenuId} onChange={(event) => setSelectedMenuId(event.target.value)} className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-white px-3 text-sm">
+                  <option value="">Select a menu item</option>
+                  {menuOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <Button type="button" onClick={addMasterMenuItem} disabled={!selectedMenuId}><Plus className="mr-2 h-4 w-4" />Add menu item</Button>
+              </div>
+              {menuOptions.length === 0 && <p className="text-sm text-amber-800">No available master menu items. Add one in Menu Management first.</p>}
+
+              <div className="rounded-lg bg-cream/60 p-3">
+                <h4 className="mb-2 text-sm font-semibold">Add an extra dish manually</h4>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <Input aria-label="Extra dish name" value={customName} onChange={(event) => setCustomName(event.target.value)} minLength={2} maxLength={160} placeholder="Dish name" />
+                  <Button type="button" onClick={addCustomBookingItem} disabled={customName.trim().length < 2}><Plus className="mr-1 h-4 w-4" />Add extra</Button>
+                </div>
+              </div>
+
+              {draftItems.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-text-light">No menu items selected yet.</p>
+              ) : (
+                <ul className="divide-y divide-border rounded-lg border border-border">
+                  {draftItems.map((item) => (
+                    <li key={item.key} className="flex items-center justify-between gap-3 p-3">
+                      <p className="min-w-0 truncate font-semibold">{item.name}</p>
+                      <button type="button" aria-label={`Remove ${item.name}`} onClick={() => setDraftItems((current) => current.filter((entry) => entry.key !== item.key))} className="justify-self-start rounded-lg p-2 text-red-700 hover:bg-red-50 sm:justify-self-center"><Trash2 className="h-4 w-4" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="grid gap-4 rounded-xl border border-border p-4 sm:col-span-2 sm:grid-cols-2">
+              <div className="space-y-2"><label htmlFor="booking-total" className="text-sm font-semibold">Total amount (INR)</label><Input id="booking-total" name="totalAmount" type="number" min="0" max="9999999999.99" step="0.01" required value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} /></div>
+              <div className="space-y-2"><label htmlFor="booking-advance" className="text-sm font-semibold">Advance received (INR)</label><Input id="booking-advance" name="advancePayment" type="number" min="0" max={enteredTotal} step="0.01" required value={advancePayment} onChange={(event) => setAdvancePayment(event.target.value)} /></div>
+              <div className="rounded-lg bg-primary/5 p-3 sm:col-span-2"><p className="text-sm text-text-medium">Remaining due</p><p className="text-xl font-bold text-primary">{money(dueAmount)}</p></div>
+              <div className="space-y-2"><label htmlFor="booking-payment-date" className="text-sm font-semibold">Advance payment date</label><Input id="booking-payment-date" name="paymentDate" type="date" /></div>
+              <div className="space-y-2"><label htmlFor="booking-payment-notes" className="text-sm font-semibold">Payment notes</label><Input id="booking-payment-notes" name="paymentNotes" maxLength={5000} placeholder="Optional" /></div>
+            </section>
             <div className="space-y-2 sm:col-span-2"><label htmlFor="booking-notes" className="text-sm font-semibold">Additional information</label><textarea id="booking-notes" name="notes" rows={3} maxLength={5000} className="w-full rounded-xl border border-border px-3 py-2 text-sm" /></div>
             <ConflictReview warning={state.warning} formRef={formRef} />
-            <Button type="submit" disabled={pending || customers.length === 0} className="sm:col-span-2">{pending ? "Creating booking..." : "Create booking"}</Button>
+            <Button type="submit" disabled={pending || customers.length === 0 || draftItems.length === 0} className="sm:col-span-2">{pending ? "Creating booking..." : "Create booking with menu"}</Button>
           </form>
         </section>
       )}
@@ -211,7 +301,7 @@ export default function BookingsContent({
                     </TableCell>
                     <TableCell className="min-w-48">
                       {items.length === 0 ? <span className="text-xs text-text-light">No event menu yet</span> : (
-                        <ul className="space-y-1 text-xs">{items.slice(0, 5).map((item) => <li key={`${booking.id}-${item.item_name_snapshot}`}>{item.item_name_snapshot} · {item.quantity} {item.unit}</li>)}</ul>
+                        <ul className="space-y-1 text-xs">{items.slice(0, 5).map((item) => <li key={`${booking.id}-${item.item_name_snapshot}`}>{item.item_name_snapshot}</li>)}</ul>
                       )}
                       {items.length > 5 && <p className="mt-1 text-xs text-text-light">+ {items.length - 5} more items</p>}
                       <Link href={`/admin/bookings/${booking.id}/menu`} className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">Manage Event Menu</Link>

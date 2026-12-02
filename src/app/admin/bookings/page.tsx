@@ -22,14 +22,24 @@ export default async function AdminBookingsPage({
   const dateTo = validDate(params.to) ? params.to! : "";
   const { supabase, profile } = await requireAdmin();
 
-  const { data: customerOptions, error: customerOptionsError } = await supabase
-    .from("customers")
-    .select("id, name, phone, whatsapp_phone, email, address")
-    .is("deleted_at", null)
-    .order("name", { ascending: true })
-    .limit(500);
-  if (customerOptionsError) {
-    console.error("Booking client options could not be loaded:", customerOptionsError.message);
+  const [customerOptionsResult, menuOptionsResult] = await Promise.all([
+    supabase
+      .from("customers")
+      .select("id, name, phone, whatsapp_phone, email, address")
+      .is("deleted_at", null)
+      .order("name", { ascending: true })
+      .limit(500),
+    supabase
+      .from("menu_items")
+      .select("id, name, category_id")
+      .eq("is_active", true)
+      .eq("is_available", true)
+      .is("deleted_at", null)
+      .order("name", { ascending: true })
+      .limit(500),
+  ]);
+  if (customerOptionsResult.error || menuOptionsResult.error) {
+    console.error("Booking form options could not be loaded:", customerOptionsResult.error?.message ?? menuOptionsResult.error?.message);
     throw new Error("Unable to load booking form data.");
   }
 
@@ -81,7 +91,7 @@ export default async function AdminBookingsPage({
           supabase.from("customers").select("id, name, phone, whatsapp_phone, email, address").in("id", customerIds),
           supabase
             .from("booking_items")
-            .select("booking_id, item_name_snapshot, quantity, unit, line_total")
+            .select("booking_id, item_name_snapshot")
             .in("booking_id", bookingIds),
         ])
       : [{ data: [], error: null }, { data: [], error: null }];
@@ -100,7 +110,8 @@ export default async function AdminBookingsPage({
     <AdminLayout userName={profile.full_name}>
       <BookingsContent
         bookings={rows}
-        customers={customerOptions ?? []}
+        customers={customerOptionsResult.data ?? []}
+        menuOptions={menuOptionsResult.data ?? []}
         bookingItems={itemsResult.data ?? []}
         customerNames={customerNamesResult.data ?? []}
         search={search}

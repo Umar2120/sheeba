@@ -60,8 +60,8 @@ export default function AdminLayout({
             <Sparkles className="h-5 w-5 text-gold" />
           </span>
           <span>
-            <span className="block font-display text-lg font-bold leading-tight text-white">
-              Sheeba Dastar Khwan
+            <span className="block font-display text-lg font-extrabold leading-tight text-white">
+              Sheeba <span className="text-shimmer font-extrabold">Dastar Khwan</span>
             </span>
             <span className="mt-1 block text-xs tracking-[0.16em] text-white/60 uppercase">
               Admin workspace

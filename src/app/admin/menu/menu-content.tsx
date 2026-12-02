@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { saveMenuItem, setMenuItemActive, setMenuItemAvailability, softDeleteMenuItem, moveMenuItem, type AdminActionState } from "@/app/actions/menu";
+import { saveCategory } from "@/app/actions/categories";
 import AdminFeedback from "@/components/admin-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,8 @@ export default function MenuContent({
 }) {
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [state, action, pending] = useActionState(saveMenuItem, initialState);
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
+  const [categoryState, categoryAction, categoryPending] = useActionState(saveCategory, initialState);
 
   return (
     <div className="admin-content-page mx-auto max-w-7xl">
@@ -36,12 +39,12 @@ export default function MenuContent({
           <ShoppingBag className="h-7 w-7" />
           Menu management
         </h1>
-        <p className="mt-1 text-text-medium">Manage live menu items, prices, portions, availability, and images.</p>
+        <p className="mt-1 text-text-medium">Add menu items manually and manage categories, availability, descriptions, and images.</p>
       </header>
 
       <section className="mb-8 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-7">
         <h2 className="mb-5 font-display text-xl font-bold text-text-dark">
-          {editing ? "Edit menu item" : "Add a menu item"}
+          {editing ? "Edit menu item" : "Add a menu item manually"}
         </h2>
         <form key={editing?.id ?? "new-item"} action={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <input type="hidden" name="id" value={editing?.id ?? ""} />
@@ -51,28 +54,26 @@ export default function MenuContent({
           </div>
           <div className="space-y-2">
             <label htmlFor="item-category" className="text-sm font-semibold">Category</label>
-            <select id="item-category" name="categoryId" defaultValue={editing?.category_id ?? ""} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm">
+            <select
+              id="item-category"
+              name="categoryId"
+              defaultValue={editing?.category_id ?? ""}
+              onChange={(event) => {
+                if (event.currentTarget.value === "__add_category__") {
+                  setShowCategoryForm(true);
+                  event.currentTarget.value = editing?.category_id ?? "";
+                }
+              }}
+              className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            >
               <option value="">Uncategorized</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}{category.is_active ? "" : " (inactive)"}
                 </option>
               ))}
+              <option value="__add_category__">+ Add a new category…</option>
             </select>
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="item-price" className="text-sm font-semibold">Price (INR)</label>
-            <Input id="item-price" name="price" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={editing?.price ?? ""} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <label htmlFor="item-quantity" className="text-sm font-semibold">Quantity</label>
-              <Input id="item-quantity" name="quantity" type="number" min="0.001" step="0.001" required defaultValue={editing?.quantity ?? "1"} />
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="item-unit" className="text-sm font-semibold">Unit</label>
-              <Input id="item-unit" name="unit" required maxLength={32} placeholder="kg, plate..." defaultValue={editing?.unit ?? "kg"} />
-            </div>
           </div>
           <div className="space-y-2 sm:col-span-2">
             <label htmlFor="item-description" className="text-sm font-semibold">Description</label>
@@ -99,7 +100,7 @@ export default function MenuContent({
           <div className="flex gap-3 sm:col-span-2">
             <Button type="submit" disabled={pending}>
               <Plus className="mr-2 h-4 w-4" />
-              {pending ? "Saving..." : editing ? "Save changes" : "Add menu item"}
+              {pending ? "Saving..." : editing ? "Save changes" : "Add menu item manually"}
             </Button>
             {editing && (
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
@@ -108,6 +109,23 @@ export default function MenuContent({
             )}
           </div>
         </form>
+        {showCategoryForm && (
+          <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <AdminFeedback error={categoryState.error} success={categoryState.success} />
+            <form action={categoryAction} className="mt-3 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="id" value="" />
+              <input type="hidden" name="description" value="" />
+              <input type="hidden" name="position" value={categories.length} />
+              <input type="hidden" name="isActive" value="on" />
+              <div className="min-w-52 flex-1 space-y-2">
+                <label htmlFor="new-menu-category" className="text-sm font-semibold">New category name</label>
+                <Input id="new-menu-category" name="name" required minLength={2} maxLength={100} placeholder="e.g. Desserts" />
+              </div>
+              <Button type="submit" disabled={categoryPending}>{categoryPending ? "Adding..." : "Add category"}</Button>
+              <Button type="button" variant="outline" onClick={() => setShowCategoryForm(false)}>Cancel</Button>
+            </form>
+          </div>
+        )}
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
@@ -124,7 +142,6 @@ export default function MenuContent({
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead>Price / portion</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -132,14 +149,13 @@ export default function MenuContent({
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="py-12 text-center text-text-light">No menu items found. Add an item above.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="py-12 text-center text-text-light">No menu items found. Add an item above.</TableCell></TableRow>
               ) : items.map((item, index) => (
                 <TableRow key={item.id}>
                   <TableCell>
                     <p className="font-semibold text-text-dark">{item.name}</p>
                     <p className="mt-1 max-w-md truncate text-xs text-text-light">{item.description || "No description"}</p>
                   </TableCell>
-                  <TableCell>₹{new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(item.price))} / {item.quantity} {item.unit}</TableCell>
                   <TableCell>{categories.find((category) => category.id === item.category_id)?.name ?? "Uncategorized"}</TableCell>
                   <TableCell>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.is_active && item.is_available ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>

@@ -38,7 +38,7 @@ export default async function EventMenuPage({
       .order("created_at", { ascending: true }),
     supabase
       .from("menu_items")
-      .select("id, name, price, unit, category_id")
+      .select("id, name, category_id")
       .eq("is_active", true)
       .eq("is_available", true)
       .is("deleted_at", null)
