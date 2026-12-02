@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {}
+export type TableProps = React.TableHTMLAttributes<HTMLTableElement>;
 
 export function Table({ className, ...props }: TableProps) {
   return (
@@ -15,7 +15,7 @@ export function Table({ className, ...props }: TableProps) {
   );
 }
 
-export interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement> {}
+export type TableHeaderProps = React.HTMLAttributes<HTMLTableSectionElement>;
 
 export function TableHeader({ className, ...props }: TableHeaderProps) {
   return (
@@ -26,7 +26,7 @@ export function TableHeader({ className, ...props }: TableHeaderProps) {
   );
 }
 
-export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {}
+export type TableBodyProps = React.HTMLAttributes<HTMLTableSectionElement>;
 
 export function TableBody({ className, ...props }: TableBodyProps) {
   return (
@@ -37,7 +37,7 @@ export function TableBody({ className, ...props }: TableBodyProps) {
   );
 }
 
-export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionElement> {}
+export type TableFooterProps = React.HTMLAttributes<HTMLTableSectionElement>;
 
 export function TableFooter({ className, ...props }: TableFooterProps) {
   return (
@@ -48,7 +48,7 @@ export function TableFooter({ className, ...props }: TableFooterProps) {
   );
 }
 
-export interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {}
+export type TableRowProps = React.HTMLAttributes<HTMLTableRowElement>;
 
 export function TableRow({ className, ...props }: TableRowProps) {
   return (
@@ -62,7 +62,7 @@ export function TableRow({ className, ...props }: TableRowProps) {
   );
 }
 
-export interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {}
+export type TableHeadProps = React.ThHTMLAttributes<HTMLTableCellElement>;
 
 export function TableHead({ className, ...props }: TableHeadProps) {
   return (
@@ -76,7 +76,7 @@ export function TableHead({ className, ...props }: TableHeadProps) {
   );
 }
 
-export interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {}
+export type TableCellProps = React.TdHTMLAttributes<HTMLTableCellElement>;
 
 export function TableCell({ className, ...props }: TableCellProps) {
   return (
@@ -87,7 +87,7 @@ export function TableCell({ className, ...props }: TableCellProps) {
   );
 }
 
-export interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement> {}
+export type TableCaptionProps = React.HTMLAttributes<HTMLTableCaptionElement>;
 
 export function TableCaption({ className, ...props }: TableCaptionProps) {
   return (

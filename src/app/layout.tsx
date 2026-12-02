@@ -1,9 +1,9 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Sheeba Dastar Khwan - Event Management",
+  title: "Sheeba Dastar Khwan - Catering & Event Management",
   description:
-    "Premium event management with authentic flavors. Admin panel for client and menu management with PDF reports.",
+    "Authentic catering and thoughtful event management for memorable celebrations.",
 };
 
 export default function RootLayout({

@@ -1,14 +1,24 @@
 import "./globals.css";
-import { ListOrdered, ShoppingBag, Sparkles, UtensilsCrossed, Users, Award, ChevronDown, ArrowRight } from "lucide-react";
+import Image from "next/image";
+import { Sparkles, UtensilsCrossed, Users, Award, ChevronDown, ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 import Link from "next/link";
+import { getPublicMenuItems } from "@/lib/menu-data";
+import { getPublicContactSettings } from "@/lib/site-settings";
 
 export const metadata = {
   title: "Sheeba Dastar Khwan - Event Management",
   description: "Premium event management services with authentic flavors and unforgettable experiences",
 };
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [menuItems, contact] = await Promise.all([
+    getPublicMenuItems(),
+    getPublicContactSettings(),
+  ]);
+
   return (
     <div className="min-h-screen bg-cream overflow-x-hidden">
       {/* Animated Background Elements */}
@@ -39,13 +49,13 @@ export default function HomePage() {
 
           <div className="hidden md:flex items-center gap-4">
             <Link
-              href="/login"
+              href="/contact"
               className="px-5 py-2.5 text-sm font-medium text-text-dark hover:text-primary transition-colors border border-border rounded-full hover:border-primary/50"
             >
-              Client Login
+              Contact Us
             </Link>
             <Link
-              href="/login"
+              href="/admin/login"
               className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-primary to-primary-dark rounded-full hover:from-primary-dark hover:to-primary transition-all shadow-lg hover:shadow-xl"
             >
               Admin Panel
@@ -85,7 +95,7 @@ export default function HomePage() {
               <Reveal delay={300}>
                 <div className="mt-10 flex flex-wrap items-center gap-4 animate-fade-up">
                   <Link
-                    href="/login"
+                    href="/contact"
                     className="group px-8 py-4 rounded-2xl bg-gradient-to-r from-primary to-primary-dark text-white font-semibold text-base shadow-xl hover:shadow-2xl hover:from-primary-dark hover:to-primary transition-all duration-300 flex items-center gap-3"
                   >
                     Start Planning
@@ -139,10 +149,12 @@ export default function HomePage() {
               <Reveal delay={200} className="relative">
                 {/* Hero background image with overlay */}
                 <div className="aspect-[4/5] rounded-3xl overflow-hidden bg-primary/5 border border-border/50">
-                  <img
+                  <Image
                     src="/images/hero.jpg"
                     alt="Sheeba Dastar Khwan event - elegant celebration with traditional cuisine"
-                    className="w-full h-full object-cover transition-opacity duration-500 hover:opacity-90"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-opacity duration-500 hover:opacity-90"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"></div>
                 </div>
@@ -197,7 +209,7 @@ export default function HomePage() {
                     desc: "Intimate gatherings to grand soirées. Birthdays, anniversaries, and milestones celebrated in style.",
                     delay: 200,
                   },
-                ].map((service, i) => (
+                ].map((service) => (
                   <Reveal key={service.title} delay={service.delay} className="group">
                     <div className="glass dark:bg-white/5 p-8 rounded-2xl border border-border/50 hover:border-gold/50 transition-all duration-500 hover:shadow-2xl hover:-translate-y-2">
                       <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -257,7 +269,7 @@ export default function HomePage() {
                         Founded in 2018, Sheeba Dastar Khwan began with a simple vision: to bring the authentic tastes of traditional cuisine to modern celebrations. What started as a family kitchen has grown into a premier event management service, trusted by thousands.
                       </p>
                       <p>
-                        Our name, "Dastar Khwan," reflects the traditional spread where families gather to share meals and create memories. We honor this heritage by crafting every dish with time-honored recipes, premium ingredients, and the warmth of home cooking.
+                        Our name, &quot;Dastar Khwan,&quot; reflects the traditional spread where families gather to share meals and create memories. We honor this heritage by crafting every dish with time-honored recipes, premium ingredients, and the warmth of home cooking.
                       </p>
                     </div>
                   </Reveal>
@@ -301,69 +313,34 @@ export default function HomePage() {
               </Reveal>
 
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[
-                  {
-                    name: "Royal Biryani",
-                    desc: "Fragrant basmati rice layered with tender meat, saffron, and aromatic spices. Slow-cooked to perfection.",
-                    category: "Main Course",
-                    price: "₹450/kg",
-                    icon: UtensilsCrossed,
-                    delay: 0,
-                  },
-                  {
-                    name: "Shahi Korma",
-                    desc: "Rich, creamy curry with cashew paste, yogurt, and royal spices. A Mughlai masterpiece.",
-                    category: "Main Course",
-                    price: "₹380/kg",
-                    icon: UtensilsCrossed,
-                    delay: 100,
-                  },
-                  {
-                    name: "Dum Pukht Kebabs",
-                    desc: "Succulent minced meat kebabs slow-cooked in sealed pots with herbs and spices.",
-                    category: "Starters",
-                    price: "₹520/kg",
-                    icon: Sparkles,
-                    delay: 200,
-                  },
-                  {
-                    name: "Zaafrani Pulao",
-                    desc: "Saffron-infused rice with nuts, raisins, and whole spices. A festive favorite.",
-                    category: "Rice",
-                    price: "₹320/kg",
-                    icon: UtensilsCrossed,
-                    delay: 300,
-                  },
-                  {
-                    name: "Sheer Khurma",
-                    desc: "Traditional vermicelli pudding with dates, nuts, and cardamom. Eid speciality.",
-                    category: "Desserts",
-                    price: "₹280/kg",
-                    icon: Award,
-                    delay: 400,
-                  },
-                  {
-                    name: "Assorted Naan Basket",
-                    desc: "Freshly baked naan varieties: butter, garlic, cheese, and stuffed. Served hot.",
-                    category: "Breads",
-                    price: "₹180/kg",
-                    icon: Sparkles,
-                    delay: 500,
-                  },
-                ].map((item) => (
-                  <Reveal key={item.name} delay={item.delay} className="group">
+                {menuItems.map((item, index) => (
+                  <Reveal key={item.id} delay={index * 100} className="group">
                     <div className="glass dark:bg-white/5 p-6 rounded-2xl border border-border/50 hover:border-gold/50 transition-all duration-500 hover:shadow-2xl hover:-translate-y-1">
                       <div className="flex items-start justify-between gap-4 mb-4">
                         <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center flex-shrink-0">
-                          <item.icon className="w-6 h-6 text-primary" />
+                          {item.imageUrl ? (
+                            <Image
+                              src={item.imageUrl}
+                              alt=""
+                              width={48}
+                              height={48}
+                              unoptimized
+                              className="h-full w-full rounded-xl object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <UtensilsCrossed className="w-6 h-6 text-primary" />
+                          )}
                         </div>
-                        <span className="text-sm font-semibold text-gold whitespace-nowrap">{item.price}</span>
+                        <span className="text-sm font-semibold text-gold whitespace-nowrap">
+                          ₹{new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(item.price))}/{item.unit}
+                        </span>
                       </div>
                       <h3 className="font-display text-xl font-bold text-text-dark mb-2 group-hover:text-primary transition-colors">{item.name}</h3>
-                      <p className="text-text-medium text-sm mb-4 leading-relaxed">{item.desc}</p>
+                      <p className="text-text-medium text-sm mb-4 leading-relaxed">{item.description}</p>
                       <div className="flex items-center justify-between">
                         <span className="px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">{item.category}</span>
-                        <span className="text-sm text-text-light">Qty: kg/g</span>
+                        <span className="text-sm text-text-light">Qty: {item.quantity} {item.unit}</span>
                       </div>
                     </div>
                   </Reveal>
@@ -372,7 +349,7 @@ export default function HomePage() {
 
               <Reveal delay={600} className="text-center mt-12">
                 <Link
-                  href="/login"
+                  href="/contact"
                   className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-primary to-primary-dark text-white font-semibold text-base shadow-xl hover:shadow-2xl hover:from-primary-dark hover:to-primary transition-all duration-300"
                 >
                   View Full Menu & Order
@@ -429,7 +406,7 @@ export default function HomePage() {
                           <Award key={i} className="w-5 h-5 text-gold fill-current" />
                         ))}
                       </div>
-                      <p className="text-text-medium leading-relaxed mb-6">"{testimonial.quote}"</p>
+                      <p className="text-text-medium leading-relaxed mb-6">&ldquo;{testimonial.quote}&rdquo;</p>
                       <div className="border-t border-border/50 pt-4">
                         <p className="font-semibold text-text-dark">{testimonial.author}</p>
                         <p className="text-sm text-text-light">{testimonial.event}</p>
@@ -462,7 +439,7 @@ export default function HomePage() {
               <Reveal delay={200}>
                 <div className="flex flex-wrap items-center justify-center gap-4">
                   <Link
-                    href="/login"
+                    href="/contact"
                     className="px-8 py-4 rounded-2xl bg-white text-primary font-semibold text-base shadow-xl hover:shadow-2xl hover:bg-cream transition-all duration-300"
                   >
                     Book Consultation
@@ -518,20 +495,20 @@ export default function HomePage() {
                   <a href="#services" className="text-white/60 hover:text-gold transition-colors block">Services</a>
                   <a href="#menu" className="text-white/60 hover:text-gold transition-colors block">Menu</a>
                   <a href="#testimonials" className="text-white/60 hover:text-gold transition-colors block">Reviews</a>
-                  <a href="/login" className="text-white/60 hover:text-gold transition-colors block">Login</a>
+                  <a href="/admin/login" className="text-white/60 hover:text-gold transition-colors block">Admin Login</a>
                 </nav>
               </div>
 
               <div>
                 <h4 className="font-semibold text-white mb-4">Contact</h4>
                 <address className="text-white/60 not-italic space-y-2">
-                  <p>123 Heritage Street</p>
-                  <p>Old City, Hyderabad 500002</p>
+                  <p>{contact.address}</p>
+                  <p>{contact.city}</p>
                   <p className="mt-2">
-                    <a href="tel:+919876543210" className="hover:text-gold transition-colors">+91 98765 43210</a>
+                    <a href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`} className="hover:text-gold transition-colors">{contact.phone}</a>
                   </p>
                   <p>
-                    <a href="mailto:info@sheebadastarkhwan.com" className="hover:text-gold transition-colors">info@sheebadastarkhwan.com</a>
+                    <a href={`mailto:${contact.email}`} className="hover:text-gold transition-colors">{contact.email}</a>
                   </p>
                 </address>
               </div>

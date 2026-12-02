@@ -1,234 +1,188 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { ListOrdered, ArrowRight, ShoppingBag } from "lucide-react";
-import { Table, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table";
+import { useActionState, useState } from "react";
+import { ArrowDown, ArrowUp, Pencil, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { saveMenuItem, setMenuItemActive, setMenuItemAvailability, softDeleteMenuItem, moveMenuItem, type AdminActionState } from "@/app/actions/menu";
+import AdminFeedback from "@/components/admin-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { generateMenuPDF } from "@/lib/pdf-utils";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { Database } from "@/lib/supabase/database.types";
 
-interface MenuItem {
-  id: number;
-  name: string;
-  kg?: string;
-  grams?: string;
-  price?: string;
-  createdAt: Date;
-}
+type MenuItem = Database["public"]["Tables"]["menu_items"]["Row"];
+type MenuCategory = Database["public"]["Tables"]["menu_categories"]["Row"];
 
-interface FormData {
-  name: string;
-  kg?: string;
-  grams?: string;
-  price?: string;
-}
+const initialState: AdminActionState = {};
 
-export default function MenuContent() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [isEditing, setIsEditing] = useState(false);
-  const [currentItem, setCurrentItem] = useState<MenuItem | null>(null);
-
-  const { register, handleSubmit, reset, setValue } = useForm<FormData>({
-    resolver: zodResolver(
-      z.object({
-        name: z.string().min(2, "Item name must be at least 2 characters"),
-        kg: z.string().optional(),
-        grams: z.string().optional(),
-        price: z.string().optional(),
-      })
-    ),
-  });
-
-  // Load menu items from localStorage on mount
-  useEffect(() => {
-    const stored = localStorage.getItem("sheeba-menu");
-    if (stored) {
-      setMenuItems(JSON.parse(stored));
-    }
-  }, []);
-
-  // Save menu items to localStorage
-  useEffect(() => {
-    localStorage.setItem("sheeba-menu", JSON.stringify(menuItems));
-  }, [menuItems]);
-
-  const onSubmit = async (data: FormData) => {
-    if (isEditing && currentItem) {
-      const index = menuItems.findIndex(m => m.id === currentItem.id);
-      if (index !== -1) {
-        const updatedItem: MenuItem = {
-          ...currentItem,
-          name: data.name,
-          kg: data.kg,
-          grams: data.grams,
-          price: data.price,
-        };
-        setMenuItems([...menuItems.slice(0, index), updatedItem, ...menuItems.slice(index + 1)]);
-      }
-    } else {
-      const newItem: MenuItem = {
-        id: Date.now(),
-        name: data.name,
-        kg: data.kg,
-        grams: data.grams,
-        price: data.price,
-        createdAt: new Date(),
-      };
-      setMenuItems([...menuItems, newItem]);
-    }
-    reset();
-    setIsEditing(false);
-    setCurrentItem(null);
-  };
-
-  const editItem = (item: MenuItem) => {
-    setCurrentItem(item);
-    setIsEditing(true);
-    setValue("name", item.name);
-    setValue("kg", item.kg || "");
-    setValue("grams", item.grams || "");
-    setValue("price", item.price || "");
-  };
-
-  const deleteItem = (id: number) => {
-    if (confirm("Are you sure you want to delete this menu item?")) {
-      setMenuItems(menuItems.filter(m => m.id !== id));
-    }
-  };
+export default function MenuContent({
+  items,
+  categories,
+  search,
+  categoryFilter,
+}: {
+  items: MenuItem[];
+  categories: MenuCategory[];
+  search: string;
+  categoryFilter: string;
+}) {
+  const [editing, setEditing] = useState<MenuItem | null>(null);
+  const [state, action, pending] = useActionState(saveMenuItem, initialState);
 
   return (
-    <div className="admin-content-page">
-      <div className="mx-auto max-w-7xl">
-        {/* Menu Section */}
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5" /> Menu Management
-          </h2>
+    <div className="admin-content-page mx-auto max-w-7xl">
+      <AdminFeedback error={state.error} success={state.success} />
+      <header className="mb-7">
+        <h1 className="flex items-center gap-3 text-3xl font-bold text-primary">
+          <ShoppingBag className="h-7 w-7" />
+          Menu management
+        </h1>
+        <p className="mt-1 text-text-medium">Manage live menu items, prices, portions, availability, and images.</p>
+      </header>
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden border border-gray-200 dark:border-gray-700">
-            {/* Add Menu Item Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 p-6 bg-gray-50 dark:bg-gray-800">
-              <Input
-                placeholder="Item Name"
-                {...register("name")}
-                required
-              />
-
-              <Input
-                placeholder="Quantity (kg)"
-                type="number"
-                {...register("kg")}
-              />
-
-              <Input
-                placeholder="Quantity (grams)"
-                type="number"
-                {...register("grams")}
-              />
-
-              <Input
-                placeholder="Price (optional)"
-                type="number"
-                {...register("price")}
-              />
-
-              <Button
-                type="submit"
-                className="flex-1 flex justify-center py-2 px-4 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-              >
-                {isEditing ? "Update Item" : "Add Item"}
-              </Button>
-
-              {isEditing && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1 flex justify-center py-2 px-4 rounded-md text-sm font-medium transition-colors"
-                  onClick={() => {
-                    setIsEditing(false);
-                    setCurrentItem(null);
-                    reset();
-                  }}
-                >
-                  Cancel
-                </Button>
-              )}
-            </form>
-
-            {/* Menu Items Table */}
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableCell>S.No</TableCell>
-                    <TableCell>Item Name</TableCell>
-                    <TableCell>Qty (kg)</TableCell>
-                    <TableCell>Qty (grams)</TableCell>
-                    <TableCell>Price</TableCell>
-                    <TableCell>Actions</TableCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {menuItems.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                        No menu items yet. Add your first item above!
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    menuItems.map((item, index) => (
-                      <TableRow key={item.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900">
-                        <TableCell className="font-medium">{index + 1}</TableCell>
-                        <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell>{item.kg || "0"}</TableCell>
-                        <TableCell>{item.grams || "0"}</TableCell>
-                        <TableCell>{item.price || "0"}</TableCell>
-                        <TableCell>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="p-1"
-                            onClick={() => editItem(item)}
-                          >
-                            <ArrowRight className="w-4 h-4 text-primary" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="p-1 text-red-600 hover:text-red-800"
-                            onClick={() => deleteItem(item.id)}
-                          >
-                            ✕
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+      <section className="mb-8 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-7">
+        <h2 className="mb-5 font-display text-xl font-bold text-text-dark">
+          {editing ? "Edit menu item" : "Add a menu item"}
+        </h2>
+        <form key={editing?.id ?? "new-item"} action={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <input type="hidden" name="id" value={editing?.id ?? ""} />
+          <div className="space-y-2">
+            <label htmlFor="item-name" className="text-sm font-semibold">Item name</label>
+            <Input id="item-name" name="name" required minLength={2} maxLength={160} defaultValue={editing?.name ?? ""} />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="item-category" className="text-sm font-semibold">Category</label>
+            <select id="item-category" name="categoryId" defaultValue={editing?.category_id ?? ""} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm">
+              <option value="">Uncategorized</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}{category.is_active ? "" : " (inactive)"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="item-price" className="text-sm font-semibold">Price (INR)</label>
+            <Input id="item-price" name="price" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={editing?.price ?? ""} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <label htmlFor="item-quantity" className="text-sm font-semibold">Quantity</label>
+              <Input id="item-quantity" name="quantity" type="number" min="0.001" step="0.001" required defaultValue={editing?.quantity ?? "1"} />
             </div>
-
-            {/* PDF Generation Section */}
-            {menuItems.length > 0 && (
-              <div className="mt-6 p-4 bg-primary-100 dark:bg-primary-900 text-primary rounded-lg">
-                <h3 className="font-medium mb-2">Generate Menu PDF</h3>
-                <Button
-                  onClick={() => generateMenuPDF(menuItems)}
-                  className="w-full py-2 px-4 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                >
-                  <svg className="inline-block mr-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 11-8 0 4 4 0 018 0zM7 8a4 4 0 11-8 0 4 4 0 018 0zM5 18h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  Generate Menu PDF Report
-                </Button>
-              </div>
+            <div className="space-y-2">
+              <label htmlFor="item-unit" className="text-sm font-semibold">Unit</label>
+              <Input id="item-unit" name="unit" required maxLength={32} placeholder="kg, plate..." defaultValue={editing?.unit ?? "kg"} />
+            </div>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <label htmlFor="item-description" className="text-sm font-semibold">Description</label>
+            <textarea id="item-description" name="description" rows={3} maxLength={2000} defaultValue={editing?.description ?? ""} className="w-full rounded-xl border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold/50" />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="item-position" className="text-sm font-semibold">Display order</label>
+            <Input id="item-position" name="position" type="number" min={0} max={100000} step={1} defaultValue={editing?.position ?? items.length} />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="item-image" className="text-sm font-semibold">Menu image (JPG, PNG, WebP; max 5 MB)</label>
+            <Input id="item-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" className="h-auto py-2" />
+          </div>
+          <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input name="isActive" type="checkbox" defaultChecked={editing?.is_active ?? true} />
+              Published
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="isAvailable" type="checkbox" defaultChecked={editing?.is_available ?? true} />
+              Available to order
+            </label>
+          </div>
+          <div className="flex gap-3 sm:col-span-2">
+            <Button type="submit" disabled={pending}>
+              <Plus className="mr-2 h-4 w-4" />
+              {pending ? "Saving..." : editing ? "Save changes" : "Add menu item"}
+            </Button>
+            {editing && (
+              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
             )}
           </div>
-        </section>
-      </div>
+        </form>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+        <form method="get" className="flex flex-col gap-3 border-b border-border bg-cream/60 p-4 sm:flex-row">
+          <Input name="q" aria-label="Search menu items" defaultValue={search} placeholder="Search menu items..." className="sm:max-w-sm" />
+          <select name="category" aria-label="Filter by category" defaultValue={categoryFilter} className="h-10 rounded-xl border border-border bg-white px-3 text-sm">
+            <option value="">All categories</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+          <Button type="submit" variant="outline">Search / filter</Button>
+        </form>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Price / portion</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.length === 0 ? (
+                <TableRow><TableCell colSpan={5} className="py-12 text-center text-text-light">No menu items found. Add an item above.</TableCell></TableRow>
+              ) : items.map((item, index) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <p className="font-semibold text-text-dark">{item.name}</p>
+                    <p className="mt-1 max-w-md truncate text-xs text-text-light">{item.description || "No description"}</p>
+                  </TableCell>
+                  <TableCell>₹{new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(item.price))} / {item.quantity} {item.unit}</TableCell>
+                  <TableCell>{categories.find((category) => category.id === item.category_id)?.name ?? "Uncategorized"}</TableCell>
+                  <TableCell>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.is_active && item.is_available ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                      {!item.is_active ? "Hidden" : item.is_available ? "Available" : "Unavailable"}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1">
+                      <button type="button" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)} className="rounded-lg p-2 text-primary hover:bg-primary/10"><Pencil className="h-4 w-4" /></button>
+                      <form action={moveMenuItem}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button type="submit" aria-label={`Move ${item.name} up`} disabled={index === 0} className="rounded-lg p-2 text-text-medium hover:bg-cream disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                      </form>
+                      <form action={moveMenuItem}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button type="submit" aria-label={`Move ${item.name} down`} disabled={index === items.length - 1} className="rounded-lg p-2 text-text-medium hover:bg-cream disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                      </form>
+                      <form action={setMenuItemAvailability}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="available" value={String(!item.is_available)} />
+                        <button type="submit" className="rounded-lg px-2 py-1 text-xs font-semibold text-secondary hover:bg-secondary/10">{item.is_available ? "Unavailable" : "Available"}</button>
+                      </form>
+                      <form action={setMenuItemActive}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="active" value={String(!item.is_active)} />
+                        <button type="submit" className="rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10">{item.is_active ? "Unpublish" : "Publish"}</button>
+                      </form>
+                      <form action={softDeleteMenuItem} onSubmit={(event) => {
+                        if (!window.confirm(`Archive ${item.name}?`)) event.preventDefault();
+                      }}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <button type="submit" aria-label={`Archive ${item.name}`} className="rounded-lg p-2 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                      </form>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
     </div>
   );
 }

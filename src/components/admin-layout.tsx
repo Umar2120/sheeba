@@ -1,78 +1,52 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
 import {
   ArrowUpRight,
+  CalendarDays,
+  ClipboardList,
   FileText,
   LayoutDashboard,
   LogOut,
+  Settings,
   ShoppingBag,
   Sparkles,
+  Tags,
   UserRound,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { signOut } from "@/app/actions/auth";
 
 const navigation = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/clients", label: "Clients", icon: UserRound },
+  { href: "/admin/customers", label: "Customers", icon: UserRound },
+  { href: "/admin/enquiries", label: "Enquiries", icon: ClipboardList },
+  { href: "/admin/bookings", label: "Bookings", icon: CalendarDays },
   { href: "/admin/menu", label: "Menu", icon: ShoppingBag },
+  { href: "/admin/categories", label: "Categories", icon: Tags },
   { href: "/admin/reports", label: "Reports", icon: FileText },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 const pageTitles: Record<string, string> = {
   "/admin": "Dashboard",
-  "/admin/clients": "Client management",
+  "/admin/customers": "Customer management",
+  "/admin/enquiries": "Enquiry management",
+  "/admin/bookings": "Booking management",
   "/admin/menu": "Menu management",
+  "/admin/categories": "Category management",
   "/admin/reports": "Reports & analytics",
+  "/admin/settings": "Business settings",
 };
-
-function subscribeToAdminAuth(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
-
-function getAdminAuth() {
-  return localStorage.getItem("sheeba-auth") === "admin";
-}
 
 export default function AdminLayout({
   children,
+  userName,
 }: {
   children: React.ReactNode;
+  userName: string;
 }) {
   const pathname = usePathname();
-  const isAuthenticated = useSyncExternalStore(
-    subscribeToAdminAuth,
-    getAdminAuth,
-    () => null
-  );
-
-  useEffect(() => {
-    if (isAuthenticated === false) {
-      window.location.href = "/login";
-    }
-  }, [isAuthenticated]);
-
-  const logout = () => {
-    localStorage.removeItem("sheeba-auth");
-    window.location.href = "/login";
-  };
-
-  if (isAuthenticated === null) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-cream">
-        <div className="flex flex-col items-center gap-4 text-primary">
-          <Sparkles className="h-8 w-8 animate-pulse" />
-          <span className="text-sm font-medium">Preparing your workspace</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (isAuthenticated === false) {
-    return null;
-  }
 
   return (
     <div className="admin-shell min-h-screen lg:flex">
@@ -96,7 +70,9 @@ export default function AdminLayout({
         </div>
         <nav aria-label="Admin navigation" className="admin-nav flex gap-2 overflow-x-auto px-4 pb-4 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-4">
           {navigation.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active =
+              pathname === href ||
+              (href !== "/admin" && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}
@@ -117,7 +93,7 @@ export default function AdminLayout({
         </nav>
 
         <div className="hidden border-t border-white/10 px-7 py-5 lg:block">
-          <p className="text-sm font-medium text-white">Administrator</p>
+          <p className="truncate text-sm font-medium text-white">{userName}</p>
           <p className="mt-1 text-xs text-white/50">Manage your event business</p>
         </div>
       </aside>
@@ -129,17 +105,21 @@ export default function AdminLayout({
               Sheeba Dastar Khwan
             </p>
             <h1 className="mt-1 font-display text-xl font-bold text-text-dark sm:text-2xl">
-              {pageTitles[pathname] ?? "Admin workspace"}
+              {pageTitles[pathname] ??
+                (pathname.startsWith("/admin/customers/")
+                  ? "Customer history"
+                  : "Admin workspace")}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-medium shadow-sm transition hover:border-primary/30 hover:text-primary"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Sign out</span>
-          </button>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-medium shadow-sm transition hover:border-primary/30 hover:text-primary"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          </form>
         </header>
 
         <main className="admin-main px-4 py-6 sm:px-8 sm:py-8">

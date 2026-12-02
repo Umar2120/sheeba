@@ -1,10 +1,5 @@
-import AdminLayout from "@/components/admin-layout";
-import ClientsContent from "./clients-content";
+import { redirect } from "next/navigation";
 
 export default function AdminClientsPage() {
-  return (
-    <AdminLayout>
-      <ClientsContent />
-    </AdminLayout>
-  );
+  redirect("/admin/customers");
 }

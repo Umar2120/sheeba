@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sheeba Dastar Khwan
 
-## Getting Started
+Next.js catering and event-management website with a Supabase-powered menu, enquiry flow, and administrator workspace.
 
-First, run the development server:
+The public homepage keeps the existing Sheeba Dastar Khwan sections, colors, typography, and animations. Its menu and footer contact details are loaded from Supabase. Administrator access uses Supabase Auth sessions in secure cookies; public signup is not provided.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Requirements
+
+- Node.js 20 or newer
+- npm
+- A Supabase project
+- A Vercel project for deployment
+
+## Local setup
+
+1. Install dependencies:
+
+   ```powershell
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill in the values:
+
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
+
+   Use the Supabase project URL and publishable key from the project API settings. The legacy anon key is also accepted as `NEXT_PUBLIC_SUPABASE_ANON_KEY`. **Do not add a service-role key to this application.** `.env.local` is git-ignored; never commit credentials.
+
+3. Configure Supabase and apply the database migration as described below.
+4. Start the development server:
+
+   ```powershell
+   npm run dev
+   ```
+
+## Supabase database setup
+
+The migration is [supabase/migrations/20261202120000_business_management.sql](./supabase/migrations/20261202120000_business_management.sql). The simplest setup is to open the Supabase Dashboard SQL Editor, paste the complete file, review it, and run it once against the intended project. If using the Supabase CLI, first initialise/link a Supabase project and use the standard migration workflow. Do not apply this migration repeatedly as a fresh script.
+
+It creates:
+
+- `admin_profiles`, linked to manually provisioned Supabase Auth users.
+- `menu_categories` and `menu_items`, including decimal prices, quantity/unit columns, ordering, publish/availability flags, and soft deletion.
+- `customers`, with normalized phone/email uniqueness for active records.
+- `enquiries`, with customer details, event requirements, status, and soft deletion.
+- `bookings` and `booking_items`, with transactional booking creation, calculated totals, advance/remaining balance, and immutable item name/unit/price snapshots.
+- `site_settings` and `activity_logs`.
+- A private enquiry rate-limit table, row-level security, indexes, triggers, narrowly scoped RPC functions, and Storage policies.
+
+The migration seeds the six existing homepage menu entries and the contact details already displayed in the project source. It does not add new prices, addresses, testimonials, or business claims.
+
+### Authentication and admin account
+
+1. In Supabase Auth settings, disable public signups / “Allow new users to sign up”.
+2. Create the first administrator manually in Supabase Auth (for example, invite the intended administrator by email or create a user in the dashboard).
+3. Add a corresponding profile using that Auth user UUID:
+
+   ```sql
+   insert into public.admin_profiles (user_id, full_name, role, is_active)
+   select id, 'Administrator name', 'admin', true
+   from auth.users
+   where lower(email) = lower('admin@example.com');
+   ```
+
+   Replace the example name and email with the actual administrator details. Confirm exactly one row was inserted. Add additional admins only by creating Auth users and corresponding profiles manually.
+4. Set the Supabase Auth site URL to your local or production site and allow the `/auth/callback` redirect used by password reset links.
+5. Sign in at `/admin/login`. The old `/login` route redirects there. Use “Forgot password?” to request a reset email.
+
+Admin pages and all business mutations verify the session and `admin_profiles` server-side. Row Level Security remains enabled even if a caller bypasses the website and uses the public Supabase key directly.
+
+### Menu image storage
+
+The migration creates the public `menu-images` bucket with a 5 MB limit and JPEG, PNG, and WebP MIME types. Images are public because they appear on the public menu; only active administrators may upload, update, or remove objects. The application generates random storage object names and validates type and size on the server.
+
+If the bucket already exists, verify that its public setting, allowed MIME types, size limit, and object policies match the migration before using it.
+
+### Data and privacy
+
+- Anonymous visitors can read only published/available menu data and public contact settings.
+- Anonymous enquiries are submitted through `submit_public_enquiry`; direct public table inserts are not granted. The database limits each normalized phone number to three submissions per database day.
+- Private customer, enquiry, booking, settings, and activity data require an active administrator profile and are protected by RLS.
+- Booking totals are calculated inside the database transaction that stores booking items and price snapshots.
+- Activity logs record admin changes without copying customer PII into audit metadata.
+- CSV exports are administrator-only, escape spreadsheet formula-like values, and are limited to 10,000 rows per download.
+
+## Vercel deployment
+
+1. Import the repository into Vercel and select the Next.js framework preset.
+2. Add the same variables from `.env.local` to the Vercel **Production**, **Preview**, and **Development** environments as appropriate:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - `NEXT_PUBLIC_SITE_URL` (the site origin for the deployment)
+3. Configure the production site URL and password-reset redirect URL in Supabase Auth.
+4. Deploy and verify `/`, `/contact`, `/admin/login`, and a signed-in admin route.
+5. Never add the Supabase service-role key to Vercel variables for this app. No service-role key is used by the source.
+
+The public menu cache is revalidated after admin changes and has a five-minute revalidation interval as a fallback. Build checks do not require Supabase credentials; a runtime Supabase error is shown rather than silently replacing live data with demo data.
+
+## Checks
+
+```powershell
+npx tsc --noEmit
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Backups and restore
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Backups have not been configured or verified by this project.** Supabase backup availability, retention, and point-in-time recovery depend on the selected Supabase plan and project settings. Configure and verify a backup schedule in the Supabase Dashboard before relying on it, and keep encrypted off-site copies if required by your business.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+For a manual PostgreSQL custom-format backup, use a database connection string obtained securely from Supabase. Do not put it in source control or expose it in browser variables:
 
-## Learn More
+```powershell
+$env:DATABASE_URL = "postgresql://..."
+pg_dump --format=custom --no-owner --no-acl --dbname="$env:DATABASE_URL" --file="sheeba-backup.dump"
+```
 
-To learn more about Next.js, take a look at the following resources:
+Store the dump in an access-controlled encrypted location. Keep a separate copy of the SQL migrations and note the backup timestamp and source project.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Restore into a **separate, verified target project** first. A `--clean` restore can drop existing objects:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+$env:RESTORE_DATABASE_URL = "postgresql://..."
+pg_restore --clean --if-exists --no-owner --no-acl --dbname="$env:RESTORE_DATABASE_URL" "sheeba-backup.dump"
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Review restore output for errors, then verify tables, RLS policies, Auth users/admin profiles, Storage objects, and a sample booking before considering recovery successful. Database dumps do not necessarily include Supabase Auth configuration or Storage object contents; verify and back those up separately according to your Supabase plan and operational requirements.
