@@ -7,7 +7,7 @@ import { getPublicMenuItems } from "@/lib/menu-data";
 import { getPublicContactSettings } from "@/lib/site-settings";
 
 export const metadata = {
-  title: "Sheeba Dastar Khwan - Event Management",
+  title: "Sheeba Dastar Khwan - Catering & Event Management",
   description: "Premium event management services with authentic flavors and unforgettable experiences",
 };
 
@@ -71,6 +71,9 @@ export default async function HomePage() {
           <div className="max-w-7xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center">
             {/* Left Content */}
             <div>
+              <p lang="ar" dir="rtl" className="mb-5 text-2xl font-semibold text-primary" aria-label="Bismillah">
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              </p>
               <Reveal delay={0}>
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6 animate-fade-up">
                   <Sparkles className="w-4 h-4" />

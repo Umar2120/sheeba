@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/supabase/auth";
 export type AdminActionState = {
   error?: string;
   success?: string;
+  warning?: string;
 };
 
 const optionalUuid = z.union([z.literal(""), z.uuid()]);

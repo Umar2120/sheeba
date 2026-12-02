@@ -3,10 +3,10 @@ import { requireAdmin } from "@/lib/supabase/auth";
 type ExportRow = Record<string, string | number | boolean | null>;
 
 const exportedFields: Record<string, string[]> = {
-  customers: ["id", "name", "phone", "email", "address", "notes", "created_at"],
+  customers: ["id", "name", "phone", "whatsapp_phone", "email", "address", "notes", "created_at"],
   menu: ["id", "name", "category", "price", "quantity", "unit", "is_active", "is_available"],
   enquiries: ["id", "customer_name", "phone", "email", "event_type", "event_date", "guest_count", "budget", "message", "status", "created_at"],
-  bookings: ["id", "customer", "event_date", "venue", "guest_count", "status", "subtotal", "total", "advance_payment", "remaining_balance"],
+  bookings: ["id", "customer", "program_name", "event_type", "event_date", "start_time", "end_time", "venue", "venue_address", "city", "guest_count", "status", "payment_status", "subtotal", "total", "advance_payment", "remaining_balance", "payment_date", "payment_notes"],
 };
 
 function csvCell(value: unknown) {
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 
   if (exportType === "customers") {
     for (let from = 0; from < maximumRows; from += batchSize) {
-      const { data, error } = await supabase.from("customers").select("id, name, phone, email, address, notes, created_at").is("deleted_at", null).order("created_at", { ascending: false }).range(from, from + batchSize - 1);
+      const { data, error } = await supabase.from("customers").select("id, name, phone, whatsapp_phone, email, address, notes, created_at").is("deleted_at", null).order("created_at", { ascending: false }).range(from, from + batchSize - 1);
       if (error) {
         console.error("Customer CSV export failed:", error.message);
         throw new Error("Unable to export customers.");
@@ -44,6 +44,7 @@ export async function GET(request: Request) {
         id: customer.id,
         name: customer.name,
         phone: customer.phone,
+        whatsapp_phone: customer.whatsapp_phone,
         email: customer.email,
         address: customer.address,
         notes: customer.notes,
@@ -103,7 +104,7 @@ export async function GET(request: Request) {
     }
   } else {
     for (let from = 0; from < maximumRows; from += batchSize) {
-      const { data, error } = await supabase.from("bookings").select("id, customer_id, event_date, venue, guest_count, status, subtotal, total, advance_payment, remaining_balance").is("deleted_at", null).order("event_date").range(from, from + batchSize - 1);
+      const { data, error } = await supabase.from("bookings").select("id, customer_id, program_name, event_type, event_date, start_time, end_time, venue, venue_address, city, guest_count, status, payment_status, subtotal, total, advance_payment, remaining_balance, payment_date, payment_notes").is("deleted_at", null).order("event_date").range(from, from + batchSize - 1);
       if (error) {
         console.error("Booking CSV export failed:", error.message);
         throw new Error("Unable to export bookings.");
@@ -120,14 +121,23 @@ export async function GET(request: Request) {
       rows.push(...(data ?? []).map((booking) => ({
         id: booking.id,
         customer: names.get(booking.customer_id) ?? "Archived customer",
+        program_name: booking.program_name,
+        event_type: booking.event_type,
         event_date: booking.event_date,
+        start_time: booking.start_time,
+        end_time: booking.end_time,
         venue: booking.venue,
+        venue_address: booking.venue_address,
+        city: booking.city,
         guest_count: booking.guest_count,
         status: booking.status,
+        payment_status: booking.payment_status,
         subtotal: booking.subtotal,
         total: booking.total,
         advance_payment: booking.advance_payment,
         remaining_balance: booking.remaining_balance,
+        payment_date: booking.payment_date,
+        payment_notes: booking.payment_notes,
       })));
       if (!data || data.length < batchSize) break;
     }

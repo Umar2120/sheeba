@@ -8,34 +8,28 @@ const pageSize = 10;
 export default async function AdminBookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; status?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; status?: string; from?: string; to?: string }>;
 }) {
   const params = await searchParams;
   const parsedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const search = (params.q ?? "").trim().replace(/[^a-zA-Z0-9+@ .-]/g, "").slice(0, 100);
-  const allowedStatuses = ["enquiry", "tentative", "confirmed", "completed", "cancelled"] as const;
+  const allowedStatuses = ["enquiry", "pending", "confirmed", "in_preparation", "completed", "cancelled"] as const;
   const status = allowedStatuses.find((value) => value === params.status) ?? "";
+  const validDate = (value: string | undefined) =>
+    Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00`)));
+  const dateFrom = validDate(params.from) ? params.from! : "";
+  const dateTo = validDate(params.to) ? params.to! : "";
   const { supabase, profile } = await requireAdmin();
 
-  const [customersResult, menuResult] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("id, name, phone")
-      .is("deleted_at", null)
-      .order("name", { ascending: true })
-      .limit(500),
-    supabase
-      .from("menu_items")
-      .select("id, name, price, quantity, unit")
-      .eq("is_active", true)
-      .eq("is_available", true)
-      .is("deleted_at", null)
-      .order("name", { ascending: true })
-      .limit(500),
-  ]);
-  if (customersResult.error || menuResult.error) {
-    console.error("Booking form data could not be loaded:", customersResult.error?.message ?? menuResult.error?.message);
+  const { data: customerOptions, error: customerOptionsError } = await supabase
+    .from("customers")
+    .select("id, name, phone, whatsapp_phone, email, address")
+    .is("deleted_at", null)
+    .order("name", { ascending: true })
+    .limit(500);
+  if (customerOptionsError) {
+    console.error("Booking client options could not be loaded:", customerOptionsError.message);
     throw new Error("Unable to load booking form data.");
   }
 
@@ -45,18 +39,25 @@ export default async function AdminBookingsPage({
     .is("deleted_at", null)
     .order("event_date", { ascending: true });
   if (status) query = query.eq("status", status);
+  if (dateFrom) query = query.gte("event_date", dateFrom);
+  if (dateTo) query = query.lte("event_date", dateTo);
   if (search) {
     const matchingCustomers = await supabase
       .from("customers")
       .select("id")
       .is("deleted_at", null)
-      .or(`name.ilike.%${search}%,phone.ilike.%${search}%,email.ilike.%${search}%`)
+      .or(`name.ilike.%${search}%,phone.ilike.%${search}%,whatsapp_phone.ilike.%${search}%,email.ilike.%${search}%`)
       .limit(500);
     if (matchingCustomers.error) {
       console.error("Booking customer search failed:", matchingCustomers.error.message);
       throw new Error("Unable to search bookings.");
     }
-    const searchTerms = [`venue.ilike.%${search}%`];
+    const searchTerms = [
+      `venue.ilike.%${search}%`,
+      `city.ilike.%${search}%`,
+      `program_name.ilike.%${search}%`,
+      `event_type.ilike.%${search}%`,
+    ];
     if (matchingCustomers.data.length > 0) {
       searchTerms.push(`customer_id.in.(${matchingCustomers.data.map((customer) => customer.id).join(",")})`);
     }
@@ -77,7 +78,7 @@ export default async function AdminBookingsPage({
   const [customerNamesResult, itemsResult] =
     bookingIds.length > 0
       ? await Promise.all([
-          supabase.from("customers").select("id, name, phone").in("id", customerIds),
+          supabase.from("customers").select("id, name, phone, whatsapp_phone, email, address").in("id", customerIds),
           supabase
             .from("booking_items")
             .select("booking_id, item_name_snapshot, quantity, unit, line_total")
@@ -93,16 +94,19 @@ export default async function AdminBookingsPage({
   const pageParams: Record<string, string> = {};
   if (search) pageParams.q = search;
   if (status) pageParams.status = status;
+  if (dateFrom) pageParams.from = dateFrom;
+  if (dateTo) pageParams.to = dateTo;
   return (
     <AdminLayout userName={profile.full_name}>
       <BookingsContent
         bookings={rows}
-        customers={customersResult.data ?? []}
+        customers={customerOptions ?? []}
         bookingItems={itemsResult.data ?? []}
-        menuItems={menuResult.data ?? []}
         customerNames={customerNamesResult.data ?? []}
         search={search}
         statusFilter={status}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
       />
       <AdminPagination
         pathname="/admin/bookings"

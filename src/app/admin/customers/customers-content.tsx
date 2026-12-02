@@ -50,6 +50,7 @@ export default function CustomersContent({
             <input type="hidden" name="id" value={editing?.id ?? ""} />
             <div className="space-y-2"><label htmlFor="customer-name" className="text-sm font-semibold">Name</label><Input id="customer-name" name="name" required minLength={2} maxLength={160} defaultValue={editing?.name ?? ""} /></div>
             <div className="space-y-2"><label htmlFor="customer-phone" className="text-sm font-semibold">Phone</label><Input id="customer-phone" name="phone" type="tel" required minLength={7} maxLength={24} defaultValue={editing?.phone ?? ""} /></div>
+            <div className="space-y-2"><label htmlFor="customer-whatsapp" className="text-sm font-semibold">WhatsApp (optional)</label><Input id="customer-whatsapp" name="whatsappPhone" type="tel" maxLength={24} defaultValue={editing?.whatsapp_phone ?? ""} /></div>
             <div className="space-y-2"><label htmlFor="customer-email" className="text-sm font-semibold">Email</label><Input id="customer-email" name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></div>
             <div className="space-y-2"><label htmlFor="customer-address" className="text-sm font-semibold">Address</label><Input id="customer-address" name="address" maxLength={1000} defaultValue={editing?.address ?? ""} /></div>
             <div className="space-y-2 sm:col-span-2"><label htmlFor="customer-notes" className="text-sm font-semibold">Notes</label><textarea id="customer-notes" name="notes" rows={3} maxLength={5000} defaultValue={editing?.notes ?? ""} className="w-full rounded-xl border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold/50" /></div>
@@ -79,7 +80,7 @@ export default function CustomersContent({
                 return (
                   <TableRow key={customer.id}>
                     <TableCell><Link href={`/admin/customers/${customer.id}`} className="font-semibold text-primary hover:underline">{customer.name}<ArrowUpRight className="ml-1 inline h-3 w-3" /></Link><p className="mt-1 max-w-xs truncate text-xs text-text-light">{customer.address || "No address"}</p></TableCell>
-                    <TableCell><p>{customer.phone}</p><p className="text-xs text-text-light">{customer.email || "No email"}</p></TableCell>
+                    <TableCell><p>{customer.phone}</p><p className="text-xs text-text-light">{customer.whatsapp_phone ? `WhatsApp ${customer.whatsapp_phone}` : customer.email || "No email"}</p></TableCell>
                     <TableCell>{history.bookings} bookings · {history.enquiries} enquiries</TableCell>
                     <TableCell>{new Date(customer.created_at).toLocaleDateString()}</TableCell>
                     <TableCell><div className="flex justify-end gap-2"><button type="button" onClick={() => { setEditing(customer); setShowForm(true); }} aria-label={`Edit ${customer.name}`} className="rounded-lg p-2 text-primary hover:bg-primary/10"><Pencil className="h-4 w-4" /></button><form action={softDeleteCustomer} onSubmit={(event) => { if (!window.confirm(`Archive ${customer.name}?`)) event.preventDefault(); }}><input type="hidden" name="id" value={customer.id} /><button type="submit" aria-label={`Archive ${customer.name}`} className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Archive</button></form></div></TableCell>

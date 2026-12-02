@@ -9,6 +9,7 @@ const customerSchema = z.object({
   id: z.union([z.literal(""), z.uuid()]),
   name: z.string().trim().min(2).max(160),
   phone: z.string().trim().min(7).max(24).regex(/^[+0-9() .-]+$/),
+  whatsappPhone: z.union([z.literal(""), z.string().trim().min(7).max(24).regex(/^[+0-9() .-]+$/)]),
   email: z.union([z.literal(""), z.email().max(254)]),
   address: z.string().trim().max(1000),
   notes: z.string().trim().max(5000),
@@ -23,6 +24,7 @@ export async function saveCustomer(
     id: String(formData.get("id") ?? ""),
     name: formData.get("name"),
     phone: formData.get("phone"),
+    whatsappPhone: formData.get("whatsappPhone") ?? "",
     email: formData.get("email") ?? "",
     address: formData.get("address") ?? "",
     notes: formData.get("notes") ?? "",
@@ -35,6 +37,7 @@ export async function saveCustomer(
   const record = {
     name: parsed.data.name,
     phone: parsed.data.phone,
+    whatsapp_phone: parsed.data.whatsappPhone || null,
     email: parsed.data.email.trim().toLowerCase() || null,
     address: parsed.data.address || null,
     notes: parsed.data.notes || null,

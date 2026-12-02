@@ -19,6 +19,24 @@ interface MenuReportRow {
   createdAt: Date | string;
 }
 
+export interface EventMenuPdfData {
+  clientName: string;
+  programName: string;
+  eventType: string;
+  eventDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  venue: string;
+  city: string | null;
+  guestCount: number;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unit: string;
+    preparationInstructions: string | null;
+  }>;
+}
+
 function formatDate(value: Date | string) {
   return new Date(value).toLocaleDateString();
 }
@@ -70,4 +88,28 @@ export function generateMenuPDF(items: MenuReportRow[]) {
     bodyStyles: { fontSize: 7, cellPadding: 3 },
   });
   document.save("Sheeba_Menu_Report.pdf");
+}
+
+export function generateEventMenuPDF(event: EventMenuPdfData) {
+  const document = createReport("Program Menu");
+  document.setFontSize(10);
+  document.text(`Client: ${event.clientName}`, 20, 52);
+  document.text(`Program: ${event.programName} · ${event.eventType}`, 20, 60);
+  document.text(`Date: ${formatDate(`${event.eventDate}T00:00:00`)}`, 20, 68);
+  document.text(`Time: ${event.startTime ?? "TBD"} - ${event.endTime ?? "TBD"}`, 20, 76);
+  document.text(`Venue: ${event.venue}${event.city ? `, ${event.city}` : ""}`, 20, 84);
+  document.text(`Guests: ${event.guestCount}`, 20, 92);
+  autoTable(document, {
+    startY: 102,
+    head: [["Food item", "Quantity", "Preparation instructions"]],
+    body: event.items.map((item) => [
+      item.name,
+      `${item.quantity} ${item.unit}`,
+      item.preparationInstructions ?? "",
+    ]),
+    theme: "grid",
+    headStyles: { fillColor: [20, 83, 45], textColor: 255, fontSize: 9 },
+    bodyStyles: { fontSize: 8, cellPadding: 3 },
+  });
+  document.save(`Sheeba_${event.programName.replace(/[^a-z0-9]+/gi, "_")}_Menu.pdf`);
 }

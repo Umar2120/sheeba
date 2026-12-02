@@ -28,7 +28,7 @@ export default async function CustomerHistoryPage({
   const [bookingsResult, enquiriesResult] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, event_date, venue, guest_count, status, total, remaining_balance")
+      .select("id, program_name, event_type, start_time, event_date, venue, guest_count, status, total, remaining_balance")
       .eq("customer_id", id)
       .is("deleted_at", null)
       .order("event_date", { ascending: false }),
@@ -60,8 +60,13 @@ export default async function CustomerHistoryPage({
             {(bookingsResult.data ?? []).length === 0 ? <p className="text-sm text-text-light">No bookings yet.</p> : (
               <ul className="space-y-3">{bookingsResult.data?.map((booking) => (
                 <li key={booking.id} className="rounded-xl bg-cream/60 p-4 text-sm">
-                  <div className="flex justify-between gap-3"><strong>{new Date(`${booking.event_date}T00:00:00`).toLocaleDateString()}</strong><span className="capitalize">{booking.status}</span></div>
-                  <p className="mt-1 text-text-medium">{booking.venue} · {booking.guest_count} guests</p>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <Link href={`/admin/bookings/${booking.id}`} className="font-semibold text-primary hover:underline">
+                      {booking.program_name || booking.event_type || new Date(`${booking.event_date}T00:00:00`).toLocaleDateString()}
+                    </Link>
+                    <span className="capitalize">{booking.status.replaceAll("_", " ")}</span>
+                  </div>
+                  <p className="mt-1 text-text-medium">{new Date(`${booking.event_date}T00:00:00`).toLocaleDateString()}{booking.start_time ? ` · ${booking.start_time.slice(0, 5)}` : ""} · {booking.venue} · {booking.guest_count} guests</p>
                   <p className="mt-2">Total ₹{Number(booking.total).toLocaleString("en-IN")} · Due ₹{Number(booking.remaining_balance).toLocaleString("en-IN")}</p>
                 </li>
               ))}</ul>

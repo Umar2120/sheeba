@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, CalendarDays, ClipboardList, Users, UtensilsCrossed } from "lucide-react";
+import { Activity, CalendarDays, ClipboardList, Plus, Users, UtensilsCrossed } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -9,7 +9,7 @@ type Enquiry = Pick<
 >;
 type Booking = Pick<
   Database["public"]["Tables"]["bookings"]["Row"],
-  "id" | "customer_id" | "event_date" | "venue" | "status" | "total" | "remaining_balance"
+  "id" | "customer_id" | "program_name" | "event_type" | "start_time" | "event_date" | "venue" | "status" | "total" | "remaining_balance"
 >;
 type Customer = Pick<Database["public"]["Tables"]["customers"]["Row"], "id" | "name">;
 type ActivityLog = Pick<
@@ -22,6 +22,8 @@ export default function DashboardContent({
   menuItemsCount,
   newEnquiriesCount,
   upcomingBookingsCount,
+  todayBookingsCount,
+  weekBookingsCount,
   enquiries,
   bookings,
   customers,
@@ -31,6 +33,8 @@ export default function DashboardContent({
   menuItemsCount: number;
   newEnquiriesCount: number;
   upcomingBookingsCount: number;
+  todayBookingsCount: number;
+  weekBookingsCount: number;
   enquiries: Enquiry[];
   bookings: Booking[];
   customers: Customer[];
@@ -42,6 +46,8 @@ export default function DashboardContent({
     { title: "Published menu items", value: menuItemsCount, icon: UtensilsCrossed, tone: "text-secondary" },
     { title: "New enquiries", value: newEnquiriesCount, icon: ClipboardList, tone: "text-gold" },
     { title: "Upcoming bookings", value: upcomingBookingsCount, icon: CalendarDays, tone: "text-primary" },
+    { title: "Events today", value: todayBookingsCount, icon: CalendarDays, tone: "text-secondary" },
+    { title: "Events next 7 days", value: weekBookingsCount, icon: CalendarDays, tone: "text-primary" },
   ];
 
   return (
@@ -51,7 +57,7 @@ export default function DashboardContent({
         <p className="mt-1 text-text-medium">Current customer, menu, enquiry, and event activity.</p>
       </header>
 
-      <section aria-label="Business summary" className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Business summary" className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {stats.map(({ title, value, icon: Icon, tone }) => (
           <Card key={title} className="border border-border bg-white shadow-sm">
             <CardHeader className="border-0 pb-2">
@@ -63,6 +69,23 @@ export default function DashboardContent({
             <CardContent><p className={`text-4xl font-bold ${tone}`}>{value.toLocaleString("en-IN")}</p></CardContent>
           </Card>
         ))}
+      </section>
+
+      <section aria-label="Quick actions" className="mb-8 rounded-2xl border border-border bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-display text-xl font-bold">Quick actions</h2>
+        <div className="flex flex-wrap gap-3">
+          {[
+            { href: "/admin/bookings", label: "Manage bookings" },
+            { href: "/admin/planner", label: "Open event planner" },
+            { href: "/admin/tasks?new=1", label: "Add a task" },
+            { href: "/admin/menu", label: "Update menu" },
+            { href: "/admin/customers", label: "Find a customer" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-primary/5">
+              <Plus className="h-4 w-4" />{item.label}
+            </Link>
+          ))}
+        </div>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-2">
@@ -83,13 +106,13 @@ export default function DashboardContent({
 
         <section className="rounded-2xl border border-border bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-border p-5">
-            <div><h2 className="font-display text-xl font-bold">Upcoming events</h2><p className="text-sm text-text-light">Bookings on the calendar</p></div>
-            <Link href="/admin/bookings" className="text-sm font-semibold text-primary hover:underline">View all</Link>
+            <div><h2 className="font-display text-xl font-bold">Upcoming events</h2><p className="text-sm text-text-light">Programs scheduled over the next seven days</p></div>
+            <Link href="/admin/planner" className="text-sm font-semibold text-primary hover:underline">Open planner</Link>
           </div>
           {bookings.length === 0 ? <p className="p-6 text-sm text-text-light">No upcoming bookings.</p> : (
             <ul className="divide-y divide-border">{bookings.map((booking) => (
               <li key={booking.id} className="flex items-center justify-between gap-4 p-4">
-                <div className="min-w-0"><p className="truncate font-semibold">{customerNames.get(booking.customer_id) ?? "Customer"}</p><p className="truncate text-sm text-text-medium">{booking.venue} · {new Date(`${booking.event_date}T00:00:00`).toLocaleDateString()}</p></div>
+                <div className="min-w-0"><p className="truncate font-semibold">{booking.program_name || booking.event_type || customerNames.get(booking.customer_id) || "Program"}</p><p className="truncate text-sm text-text-medium">{customerNames.get(booking.customer_id) ?? "Customer"} · {booking.venue} · {new Date(`${booking.event_date}T00:00:00`).toLocaleDateString()}{booking.start_time ? ` · ${booking.start_time.slice(0, 5)}` : ""}</p></div>
                 <span className="whitespace-nowrap text-sm font-semibold">₹{Number(booking.total).toLocaleString("en-IN")}</span>
               </li>
             ))}</ul>

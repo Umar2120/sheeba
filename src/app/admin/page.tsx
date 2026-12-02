@@ -1,22 +1,47 @@
 import AdminLayout from "@/components/admin-layout";
 import { requireAdmin } from "@/lib/supabase/auth";
 import DashboardContent from "./dashboard-content";
+import { addDays, todayInBusinessTimezone } from "@/lib/event-dates";
 
 export default async function AdminPage() {
   const { supabase, profile } = await requireAdmin();
-  const today = new Date().toISOString().slice(0, 10);
-  const [customersCount, menuCount, enquiriesCount, bookingsCount, enquiries, bookings, activity] =
+  const today = todayInBusinessTimezone();
+  const weekEnd = addDays(today, 6);
+  const activeStatuses = ["enquiry", "pending", "confirmed", "in_preparation"] as const;
+  const [
+    customersCount,
+    menuCount,
+    enquiriesCount,
+    bookingsCount,
+    todayBookingsCount,
+    weekBookingsCount,
+    enquiries,
+    bookings,
+    activity,
+  ] =
     await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).is("deleted_at", null),
       supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("is_active", true).is("deleted_at", null),
       supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("status", "new").is("deleted_at", null),
-      supabase.from("bookings").select("id", { count: "exact", head: true }).gte("event_date", today).in("status", ["enquiry", "tentative", "confirmed"]).is("deleted_at", null),
+      supabase.from("bookings").select("id", { count: "exact", head: true }).gte("event_date", today).in("status", activeStatuses).is("deleted_at", null),
+      supabase.from("bookings").select("id", { count: "exact", head: true }).eq("event_date", today).in("status", activeStatuses).is("deleted_at", null),
+      supabase.from("bookings").select("id", { count: "exact", head: true }).gte("event_date", today).lte("event_date", weekEnd).in("status", activeStatuses).is("deleted_at", null),
       supabase.from("enquiries").select("id, customer_name, event_type, event_date, status, created_at").is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
-      supabase.from("bookings").select("id, customer_id, event_date, venue, status, total, remaining_balance").gte("event_date", today).is("deleted_at", null).order("event_date", { ascending: true }).limit(5),
+      supabase.from("bookings").select("id, customer_id, program_name, event_type, start_time, event_date, venue, status, total, remaining_balance").gte("event_date", today).lte("event_date", weekEnd).in("status", activeStatuses).is("deleted_at", null).order("event_date", { ascending: true }).order("start_time", { ascending: true, nullsFirst: true }).limit(5),
       supabase.from("activity_logs").select("id, action, entity_table, created_at").order("created_at", { ascending: false }).limit(8),
     ]);
 
-  const errors = [customersCount, menuCount, enquiriesCount, bookingsCount, enquiries, bookings, activity]
+  const errors = [
+    customersCount,
+    menuCount,
+    enquiriesCount,
+    bookingsCount,
+    todayBookingsCount,
+    weekBookingsCount,
+    enquiries,
+    bookings,
+    activity,
+  ]
     .map((result) => result.error?.message)
     .filter(Boolean);
   if (errors.length > 0) {
@@ -39,6 +64,8 @@ export default async function AdminPage() {
         menuItemsCount={menuCount.count ?? 0}
         newEnquiriesCount={enquiriesCount.count ?? 0}
         upcomingBookingsCount={bookingsCount.count ?? 0}
+        todayBookingsCount={todayBookingsCount.count ?? 0}
+        weekBookingsCount={weekBookingsCount.count ?? 0}
         enquiries={enquiries.data ?? []}
         bookings={bookings.data ?? []}
         customers={customers ?? []}

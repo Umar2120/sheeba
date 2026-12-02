@@ -2,19 +2,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #8B4513;
-  --color-primary-light: #A0522D;
-  --color-primary-dark: #6B3423;
-  --color-secondary: #D2691E;
-  --color-accent: #CD853F;
-  --color-light-bg: #F5F0E8;
+  --color-primary: #145A3A;
+  --color-primary-light: #24734D;
+  --color-primary-dark: #0B3D29;
+  --color-secondary: #286A52;
+  --color-accent: #A88432;
+  --color-light-bg: #F1F4EE;
   --color-card-bg: #FFFFFF;
-  --color-text-dark: #2D1B0B;
-  --color-text-medium: #5D4A30;
-  --color-text-light: #8B6E57;
-  --color-border: #E8E0D8;
+  --color-text-dark: #1D2B23;
+  --color-text-medium: #526157;
+  --color-text-light: #7A857D;
+  --color-border: #E0E7DF;
   --color-gold: #C9A227;
-  --color-cream: #FAF6F0;
+  --color-cream: #F7F6EF;
 
   --font-display: "Playfair Display", "Georgia", serif;
   --font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
@@ -153,16 +153,16 @@
 }
 
 .admin-sidebar {
-  background: linear-gradient(150deg, #512b18 0%, #783d1d 52%, #975125 100%);
-  box-shadow: 12px 0 40px rgba(67, 37, 17, 0.08);
+  background: linear-gradient(150deg, #092f20 0%, #145a3a 52%, #286a52 100%);
+  box-shadow: 12px 0 40px rgba(9, 47, 32, 0.12);
 }
 
 .admin-topbar {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid rgba(232, 224, 216, 0.8);
-  background: rgba(250, 246, 240, 0.9);
+  border-bottom: 1px solid rgba(224, 231, 223, 0.8);
+  background: rgba(247, 246, 239, 0.9);
   backdrop-filter: blur(16px);
 }
 
@@ -171,7 +171,7 @@
 }
 
 .admin-content-page .bg-gray-50 {
-  background-color: #f7f1e9;
+  background-color: #f4f6f1;
 }
 
 @media (prefers-color-scheme: dark) {

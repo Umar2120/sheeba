@@ -2,7 +2,7 @@
 
 Next.js catering and event-management website with a Supabase-powered menu, enquiry flow, and administrator workspace.
 
-The public homepage keeps the existing Sheeba Dastar Khwan sections, colors, typography, and animations. Its menu and footer contact details are loaded from Supabase. Administrator access uses Supabase Auth sessions in secure cookies; public signup is not provided.
+The public homepage keeps the existing Sheeba Dastar Khwan sections, typography, layout, and animations, with an emerald, ivory, and gold palette. Its menu and footer contact details are loaded from Supabase. Administrator access uses Supabase Auth sessions in secure cookies; public signup is not provided.
 
 ## Requirements
 
@@ -52,6 +52,12 @@ It creates:
 
 The migration seeds the six existing homepage menu entries and the contact details already displayed in the project source. It does not add new prices, addresses, testimonials, or business claims.
 
+### Event planner and tasks migration
+
+After applying the business-management migration above, apply [supabase/migrations/20261202210000_event_planner.sql](./supabase/migrations/20261202210000_event_planner.sql) once to the same Supabase project. This is an additive migration; it preserves existing customer, booking, menu, and enquiry records. It changes legacy `tentative` booking statuses to `pending`, adds program scheduling and payment metadata, stores preparation notes with booking-item snapshots, adds the private/shared `tasks` table with admin-only row policies, and creates the transactional `save_booking_menu` function for event-specific menu updates.
+
+The migration also seeds three additional master-menu categories if they do not already exist. Review and apply the file in the Supabase SQL Editor only after the base migration has completed successfully. Do not mark the planner or task features as deployed until this migration has been applied to the production project.
+
 ### Authentication and admin account
 
 1. In Supabase Auth settings, disable public signups / “Allow new users to sign up”.
@@ -83,6 +89,8 @@ If the bucket already exists, verify that its public setting, allowed MIME types
 - Anonymous enquiries are submitted through `submit_public_enquiry`; direct public table inserts are not granted. The database limits each normalized phone number to three submissions per database day.
 - Private customer, enquiry, booking, settings, and activity data require an active administrator profile and are protected by RLS.
 - Booking totals are calculated inside the database transaction that stores booking items and price snapshots.
+- Program menus retain their recorded item names and unit prices when the master menu changes. The planner includes cancelled events for historical visibility; dashboard upcoming-event counts exclude completed and cancelled programs.
+- Private tasks are visible only to their creator; shared tasks are visible to active administrators. Administrators can create and manage tasks from `/admin/tasks` and view them alongside programs in `/admin/planner`.
 - Activity logs record admin changes without copying customer PII into audit metadata.
 - CSV exports are administrator-only, escape spreadsheet formula-like values, and are limited to 10,000 rows per download.
 
