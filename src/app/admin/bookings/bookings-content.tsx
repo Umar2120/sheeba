@@ -100,8 +100,8 @@ function BookingUpdateForm({ booking }: { booking: Booking }) {
         <select name="status" defaultValue={booking.status} aria-label={`Status for ${booking.program_name ?? booking.venue}`} className="w-full rounded-lg border border-border bg-white px-2 py-2 text-xs">
           {statuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
         </select>
-        <Input name="totalAmount" aria-label="Total amount" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={booking.total} placeholder="Total amount (INR)" />
-        <Input name="advancePayment" aria-label="Advance payment" type="number" min={0} max={9999999999.99} step="0.01" required defaultValue={booking.advance_payment} placeholder="Advance payment (INR)" />
+        <Input name="totalAmount" aria-label="Total amount" type="number" min={0} max={9999999999.99} step="0.01" defaultValue={booking.total} placeholder="Total amount (INR)" />
+        <Input name="advancePayment" aria-label="Advance payment" type="number" min={0} max={9999999999.99} step="0.01" defaultValue={booking.advance_payment} placeholder="Advance payment (INR)" />
         <Input name="paymentDate" aria-label="Payment date" type="date" defaultValue={booking.payment_date ?? ""} />
         <Input name="paymentNotes" aria-label="Payment notes" maxLength={5000} defaultValue={booking.payment_notes ?? ""} placeholder="Payment notes" />
         <Input name="notes" aria-label="Booking notes" maxLength={5000} defaultValue={booking.notes ?? ""} placeholder="Additional information" />
@@ -142,7 +142,7 @@ export default function BookingsContent({
   const [draftItems, setDraftItems] = useState<DraftBookingItem[]>([]);
   const [customName, setCustomName] = useState("");
   const [totalAmount, setTotalAmount] = useState("");
-  const [advancePayment, setAdvancePayment] = useState("0");
+  const [advancePayment, setAdvancePayment] = useState("");
   const enteredTotal = Number(totalAmount) || 0;
   const dueAmount = Math.max(0, enteredTotal - (Number(advancePayment) || 0));
   const bookingItemsPayload = draftItems.map((item) => ({
@@ -258,8 +258,8 @@ export default function BookingsContent({
               )}
             </section>
             <section className="grid gap-4 rounded-xl border border-border p-4 sm:col-span-2 sm:grid-cols-2">
-              <div className="space-y-2"><label htmlFor="booking-total" className="text-sm font-semibold">Total amount (INR)</label><Input id="booking-total" name="totalAmount" type="number" min="0" max="9999999999.99" step="0.01" required value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} /></div>
-              <div className="space-y-2"><label htmlFor="booking-advance" className="text-sm font-semibold">Advance received (INR)</label><Input id="booking-advance" name="advancePayment" type="number" min="0" max={enteredTotal} step="0.01" required value={advancePayment} onChange={(event) => setAdvancePayment(event.target.value)} /></div>
+              <div className="space-y-2"><label htmlFor="booking-total" className="text-sm font-semibold">Total amount (INR) <span className="font-normal text-text-light">— optional</span></label><Input id="booking-total" name="totalAmount" type="number" min="0" max="9999999999.99" step="0.01" value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} /></div>
+              <div className="space-y-2"><label htmlFor="booking-advance" className="text-sm font-semibold">Advance received (INR) <span className="font-normal text-text-light">— optional</span></label><Input id="booking-advance" name="advancePayment" type="number" min="0" max={enteredTotal} step="0.01" value={advancePayment} onChange={(event) => setAdvancePayment(event.target.value)} /></div>
               <div className="rounded-lg bg-primary/5 p-3 sm:col-span-2"><p className="text-sm text-text-medium">Remaining due</p><p className="text-xl font-bold text-primary">{money(dueAmount)}</p></div>
               <div className="space-y-2"><label htmlFor="booking-payment-date" className="text-sm font-semibold">Advance payment date</label><Input id="booking-payment-date" name="paymentDate" type="date" /></div>
               <div className="space-y-2"><label htmlFor="booking-payment-notes" className="text-sm font-semibold">Payment notes</label><Input id="booking-payment-notes" name="paymentNotes" maxLength={5000} placeholder="Optional" /></div>

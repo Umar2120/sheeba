@@ -153,8 +153,8 @@ export default async function HomePage() {
                 {/* Hero background image with overlay */}
                 <div className="aspect-[4/5] rounded-3xl overflow-hidden bg-primary/5 border border-border/50">
                   <Image
-                    src="/images/hero.jpg"
-                    alt="Sheeba Dastar Khwan event - elegant celebration with traditional cuisine"
+                    src="/images/hero.svg"
+                    alt="Islamic celebration with a decorated banquet table, lanterns, and an illuminated arch"
                     fill
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover transition-opacity duration-500 hover:opacity-90"
